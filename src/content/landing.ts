@@ -29,7 +29,6 @@ export const gallery: GalleryItem[] = [
 
 export type UpcomingEvent = {
   title: string;
-  /** ISO date, used for sorting and hiding past events. */
   date: string;
   /** Shown instead of the formatted date when set, e.g. "Every Sunday". */
   when?: string;

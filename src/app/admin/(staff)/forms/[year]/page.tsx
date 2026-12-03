@@ -311,7 +311,6 @@ export default function FormEditorPage() {
     };
   }, [token, year, reloadKey]);
 
-  // Live structure check while editing.
   useEffect(() => {
     if (!dirty || !payload) return;
     const t = setTimeout(() => {
@@ -340,7 +339,6 @@ export default function FormEditorPage() {
   const leaving = useRef(false);
   const guardEntry = useRef(false);
 
-  // Leaving the editor with unsaved changes (links, sign out, browser Back) asks first.
   useEffect(() => {
     if (!dirty) return;
     const ask = (proceed: () => void) => setLeaveAction(() => proceed);
@@ -472,7 +470,6 @@ export default function FormEditorPage() {
     setSaving(true);
     try {
       const saved = await saveForm(token, year, payload, detail.version);
-      // Keep the editor as it is, but take the ids the server generated for new sections and questions.
       const merged: EditorForm = {
         ...form,
         sections: form.sections.map((s, i) => ({

@@ -27,10 +27,6 @@ function hasSeen(userId: string | undefined, tourId: string) {
 
 type Rect = { top: number; left: number; width: number; height: number };
 
-/**
- * Spotlight walkthrough. Opens automatically the first time a user sees `tourId`,
- * and again whenever the header's Guide button fires OPEN_GUIDE_EVENT.
- */
 export function OnboardingTour({ tourId, steps }: { tourId: string; steps: TourStep[] }) {
   const userId = useAdminSession((s) => s.user?.userId);
   // Exec pages only render on the client after the session check, so localStorage is safe here.
@@ -64,7 +60,6 @@ export function OnboardingTour({ tourId, steps }: { tourId: string; steps: TourS
     return () => window.removeEventListener(OPEN_GUIDE_EVENT, replay);
   }, []);
 
-  // Track the target's position (it moves when the page scrolls or resizes).
   useLayoutEffect(() => {
     if (!open || !step?.target) return;
     const el = document.querySelector<HTMLElement>(step.target);

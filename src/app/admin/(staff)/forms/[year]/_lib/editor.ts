@@ -83,10 +83,6 @@ export const newSection = (): EditorSection => ({
   fields: [],
 });
 
-/**
- * Backend problems point at either a field id ("dob") or a structure path
- * ("sections.0.fields.2.options"). Returns the editor key of the field or section they refer to.
- */
 export function problemTarget(problem: StructureProblem, form: EditorForm): string | null {
   const m = problem.path.match(/^sections\.(\d+)(?:\.fields\.(\d+))?/);
   if (m) {
@@ -103,7 +99,6 @@ export function problemTarget(problem: StructureProblem, form: EditorForm): stri
 
 export const stripQuotes = (s: string) => s.replace(/"/g, "");
 
-/** The draft as the public form renders it. Unsaved sections and questions get temporary ids. */
 export function toPreview(form: EditorForm, year: number, optionTypes: Set<FieldType>): CampForm {
   const temp = (key: string) => `new_${key.replace(/-/g, "").slice(0, 12)}`;
   return {

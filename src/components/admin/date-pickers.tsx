@@ -72,7 +72,6 @@ function TimeColumn<T extends string | number>({
   );
 }
 
-/** A moment in time (ISO string): calendar plus a time picker with common presets. */
 export function DateTimePicker({
   id,
   value,
@@ -200,7 +199,6 @@ export function DateTimePicker({
 
 const toDay = (d: Date) => format(d, "yyyy-MM-dd");
 
-/** A range of calendar days (YYYY-MM-DD), picked as first day then last day. */
 export function DateRangePicker({
   id,
   start,

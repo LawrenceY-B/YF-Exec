@@ -24,7 +24,6 @@ export type RegistrationClosed = {
   closedAt?: string;
 };
 
-/** Reads why registration isn't open from a 404, if the backend said. */
 export function closedInfo(error: unknown): RegistrationClosed | null {
   if (!(error instanceof ApiError) || error.status !== 404) return null;
   const reason = error.body.reason as ClosedReason | undefined;

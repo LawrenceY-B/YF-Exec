@@ -4,7 +4,6 @@ import { format, parseISO } from "date-fns";
 export const formatWhen = (iso: string) => format(parseISO(iso), "d MMM yyyy, h:mm a");
 export const formatDay = (iso: string) => format(parseISO(iso), "d MMMM yyyy");
 
-/** "1 – 4 January 2027", "30 December 2026 – 2 January 2027", or one day. Inputs are YYYY-MM-DD. */
 export function formatCampDates(start?: string | null, end?: string | null) {
   if (!start) return null;
   const a = parseISO(start);
@@ -31,7 +30,6 @@ export const STATE_STYLE: Record<RegistrationState, string> = {
   closed: "bg-foreground/10 text-muted-foreground",
 };
 
-/** One line for the dashboard, e.g. "Closes 20 Dec 2026, 11:59 PM". */
 export function scheduleSummary(
   form: Pick<FormSummary, "opensAt" | "closesAt" | "registrationState"> &
     Partial<Pick<FormSummary, "eventStartsOn" | "eventEndsOn">>
