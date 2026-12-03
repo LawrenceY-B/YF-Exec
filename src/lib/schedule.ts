@@ -1,5 +1,5 @@
 import { FormSummary, RegistrationState } from "@/models/admin";
-import { format, isValid, parseISO } from "date-fns";
+import { format, parseISO } from "date-fns";
 
 export const formatWhen = (iso: string) => format(parseISO(iso), "d MMM yyyy, h:mm a");
 export const formatDay = (iso: string) => format(parseISO(iso), "d MMMM yyyy");
@@ -14,13 +14,6 @@ export function formatCampDates(start?: string | null, end?: string | null) {
   if (format(a, "yyyy") === format(b, "yyyy")) return `${format(a, "d MMMM")} – ${format(b, "d MMMM yyyy")}`;
   return `${format(a, "d MMMM yyyy")} – ${format(b, "d MMMM yyyy")}`;
 }
-
-/** <input type="datetime-local"> works in local time without a zone. */
-export const toLocalInput = (iso: string | null) => (iso ? format(parseISO(iso), "yyyy-MM-dd'T'HH:mm") : "");
-export const fromLocalInput = (value: string) => {
-  const date = new Date(value);
-  return isValid(date) ? date.toISOString() : null;
-};
 
 export const STATE_LABEL: Record<RegistrationState, string> = {
   draft: "Draft",

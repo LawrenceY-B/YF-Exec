@@ -1,6 +1,7 @@
 "use client";
 
-import { inputClass, primaryButton } from "@/components/admin/admin-ui";
+import { primaryButton } from "@/components/admin/admin-ui";
+import { DateRangePicker, DateTimePicker } from "@/components/admin/date-pickers";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { fromLocalInput, timeZoneName, toLocalInput } from "@/lib/schedule";
+import { timeZoneName } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
 import { FormDetail, FormSummary } from "@/models/admin";
 import { setSchedule } from "@/services/api/admin.api";
@@ -35,6 +36,7 @@ function DateChoice({
   setEnabled,
   value,
   setValue,
+  defaultTime,
   error,
   id,
 }: {
@@ -43,8 +45,9 @@ function DateChoice({
   onLabel: string;
   enabled: boolean;
   setEnabled: (on: boolean) => void;
-  value: string;
+  value: string | null;
   setValue: (v: string) => void;
+  defaultTime: { h: number; m: number };
   error?: string;
   id: string;
 }) {
@@ -72,15 +75,9 @@ function DateChoice({
         ))}
       </div>
       {enabled ? (
-        <input
-          id={id}
-          type="datetime-local"
-          aria-label={`${legend} date and time`}
-          aria-invalid={!!error}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          className={cn(inputClass, "mt-2 h-12")}
-        />
+        <div className="mt-2">
+          <DateTimePicker id={id} value={value} onChange={setValue} defaultTime={defaultTime} invalid={!!error} />
+        </div>
       ) : null}
       {error ? (
         <p role="alert" className="text-destructive mt-2 text-sm">
@@ -94,25 +91,22 @@ function DateChoice({
 function ScheduleBody({ form, token, onSaved, onOpenChange }: Props) {
   const [opensOn, setOpensOn] = useState(!!form.opensAt);
   const [closesOn, setClosesOn] = useState(!!form.closesAt);
-  const [opens, setOpens] = useState(toLocalInput(form.opensAt));
-  const [closes, setCloses] = useState(toLocalInput(form.closesAt));
-  const [campStart, setCampStart] = useState(form.eventStartsOn ?? "");
-  const [campEnd, setCampEnd] = useState(form.eventEndsOn ?? "");
+  const [opens, setOpens] = useState<string | null>(form.opensAt);
+  const [closes, setCloses] = useState<string | null>(form.closesAt);
+  const [campStart, setCampStart] = useState<string | null>(form.eventStartsOn ?? null);
+  const [campEnd, setCampEnd] = useState<string | null>(form.eventEndsOn ?? null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Untouched dates go back exactly as they came, so they don't count as changed.
-    const keep = (input: string, original: string | null) =>
-      original && input === toLocalInput(original) ? original : fromLocalInput(input);
-    const opensAt = opensOn ? keep(opens, form.opensAt) : null;
-    const closesAt = closesOn ? keep(closes, form.closesAt) : null;
+    const opensAt = opensOn ? opens : null;
+    const closesAt = closesOn ? closes : null;
     const next: Record<string, string> = {};
     if (opensOn && !opensAt) next.opensAt = "Pick a date and time";
     if (closesOn && !closesAt) next.closesAt = "Pick a date and time";
     if (opensAt && closesAt && closesAt <= opensAt) next.closesAt = "Registration has to close after it opens";
-    if (campEnd && !campStart) next.eventStartsOn = "Add the first day of camp too";
+    if (campStart && !campEnd) next.eventEndsOn = "Pick the last day of camp too";
     if (campStart && campEnd && campEnd < campStart) next.eventEndsOn = "The last day can't be before the first day";
     const closesChanged = closesAt !== form.closesAt;
     if (closesAt && closesChanged && new Date(closesAt) <= new Date())
@@ -125,7 +119,7 @@ function ScheduleBody({ form, token, onSaved, onOpenChange }: Props) {
       const saved = await setSchedule(
         token,
         form.year,
-        { opensAt, closesAt, eventStartsOn: campStart || null, eventEndsOn: campEnd || null },
+        { opensAt, closesAt, eventStartsOn: campStart, eventEndsOn: campEnd },
         form.version
       );
       toast.success("Registration dates saved");
@@ -167,6 +161,7 @@ function ScheduleBody({ form, token, onSaved, onOpenChange }: Props) {
         setEnabled={setOpensOn}
         value={opens}
         setValue={setOpens}
+        defaultTime={{ h: 8, m: 0 }}
         error={errors.opensAt}
       />
       <DateChoice
@@ -178,6 +173,7 @@ function ScheduleBody({ form, token, onSaved, onOpenChange }: Props) {
         setEnabled={setClosesOn}
         value={closes}
         setValue={setCloses}
+        defaultTime={{ h: 23, m: 59 }}
         error={errors.closesAt}
       />
 
@@ -188,43 +184,23 @@ function ScheduleBody({ form, token, onSaved, onOpenChange }: Props) {
           Optional. Shown on the registration form and in the confirmation email. They don&apos;t affect when
           registration is open.
         </p>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          {(
-            [
-              ["eventStartsOn", "First day", campStart, setCampStart],
-              ["eventEndsOn", "Last day", campEnd, setCampEnd],
-            ] as const
-          ).map(([id, label, value, setValue]) => (
-            <label key={id} className="text-sm">
-              <span className="text-muted-foreground mb-1.5 block text-xs">{label}</span>
-              <input
-                id={id}
-                type="date"
-                value={value}
-                aria-invalid={!!errors[id]}
-                onChange={(e) => setValue(e.target.value)}
-                className={cn(inputClass, "h-12")}
-              />
-              {errors[id] ? (
-                <span role="alert" className="text-destructive mt-1.5 block text-xs">
-                  {errors[id]}
-                </span>
-              ) : null}
-            </label>
-          ))}
-        </div>
-        {campStart || campEnd ? (
-          <button
-            type="button"
-            onClick={() => {
-              setCampStart("");
-              setCampEnd("");
+        <div className="mt-3">
+          <DateRangePicker
+            id="eventStartsOn"
+            start={campStart}
+            end={campEnd}
+            onChange={(start, end) => {
+              setCampStart(start);
+              setCampEnd(end);
             }}
-            className="text-muted-foreground hover:text-foreground mt-2 text-xs underline-offset-4 hover:underline"
-          >
-            Clear camp dates
-          </button>
-        ) : null}
+            invalid={!!(errors.eventStartsOn || errors.eventEndsOn)}
+          />
+          {errors.eventStartsOn || errors.eventEndsOn ? (
+            <p role="alert" className="text-destructive mt-2 text-sm">
+              {errors.eventStartsOn ?? errors.eventEndsOn}
+            </p>
+          ) : null}
+        </div>
       </fieldset>
 
       {errors.form || errors.version ? (
