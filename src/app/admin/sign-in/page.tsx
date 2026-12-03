@@ -24,7 +24,7 @@ function SignInForm() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(
-    params.get("denied") ? "That account doesn't have staff access. Ask a super admin to give you a role." : null
+    params.get("denied") ? "That account doesn't have exec access. Ask a super admin to give you a role." : null
   );
   const [cooldown, setCooldown] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
@@ -78,7 +78,7 @@ function SignInForm() {
       const session = signIn(token);
       if (!isStaff(session?.role)) {
         signOut();
-        setError("You're signed in, but this account doesn't have staff access. Ask a super admin to give you a role.");
+        setError("You're signed in, but this account doesn't have exec access. Ask a super admin to give you a role.");
         return;
       }
       router.replace("/admin");
@@ -104,7 +104,7 @@ function SignInForm() {
           </span>
         </div>
         <h1 className="mt-16 text-[clamp(3.5rem,9vw,8.5rem)] leading-[0.85] font-semibold tracking-[-0.05em] lg:mt-0">
-          <SplitChars text="Staff" />
+          <SplitChars text="Exec" />
           <br />
           <span className="font-display text-ember font-normal italic">
             <SplitChars text="sign in" />

@@ -168,7 +168,7 @@ html.lenis body {
   }
 }
 
-/* Staff area: tablets and up only. Later rules win, so a phone in landscape is still gated. */
+/* Exec area: tablets and up only. Later rules win, so a phone in landscape is still gated. */
 .staff-gate {
   display: flex;
 }

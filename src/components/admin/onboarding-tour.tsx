@@ -33,7 +33,7 @@ type Rect = { top: number; left: number; width: number; height: number };
  */
 export function OnboardingTour({ tourId, steps }: { tourId: string; steps: TourStep[] }) {
   const userId = useAdminSession((s) => s.user?.userId);
-  // Staff pages only render on the client after the session check, so localStorage is safe here.
+  // Exec pages only render on the client after the session check, so localStorage is safe here.
   const [open, setOpen] = useState(() => !hasSeen(userId, tourId));
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Staff — LIC Youth Fellowship",
+  title: "Exec — LIC Youth Fellowship",
   robots: { index: false, follow: false },
 };
 
@@ -21,12 +21,12 @@ function ScreenTooSmall() {
         <span className="border-ember text-ember grid size-14 place-items-center rounded-full border">
           <MonitorSmartphoneIcon className="size-6" />
         </span>
-        <p className="text-eyebrow text-muted-foreground mt-8">Staff area</p>
+        <p className="text-eyebrow text-muted-foreground mt-8">Exec area</p>
         <h1 className="mt-3 text-[clamp(2.75rem,13vw,4rem)] leading-[0.9] font-semibold tracking-[-0.04em]">
           Needs a bigger <span className="font-display text-ember font-normal italic">screen.</span>
         </h1>
         <p className="text-muted-foreground mt-5 max-w-sm leading-relaxed">
-          The staff tools are built for tablets and computers. Open this page on a tablet, laptop or desktop to manage
+          The exec tools are built for tablets and computers. Open this page on a tablet, laptop or desktop to manage
           forms.
         </p>
         <Link

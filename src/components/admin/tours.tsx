@@ -26,7 +26,7 @@ export const dashboardTour = (firstName: string): TourStep[] => [
     body: (
       <>
         <p>
-          Each form is a <strong>draft</strong> (only staff can see it), <strong>published</strong> (taking
+          Each form is a <strong>draft</strong> (only execs can see it), <strong>published</strong> (taking
           registrations) or <strong>closed</strong> (hidden, but its registrations are kept).
         </p>
         <p>

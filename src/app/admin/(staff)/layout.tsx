@@ -41,10 +41,10 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
         <div className="border-border bg-background/60 flex items-center justify-between gap-4 rounded-full border py-1.5 pr-1.5 pl-1.5 backdrop-blur-xl">
           <Link href="/admin" className="flex items-center gap-3 rounded-full pr-3">
             <Image src="/images/logo.png" alt="" width={32} height={32} />
-            <span className="text-eyebrow">YF Staff</span>
+            <span className="text-eyebrow">YF Exec</span>
           </Link>
 
-          <nav aria-label="Staff" className="hidden items-center gap-1 text-sm sm:flex">
+          <nav aria-label="Exec" className="hidden items-center gap-1 text-sm sm:flex">
             <Link href="/admin" className="bg-foreground text-background rounded-full px-4 py-1.5 font-medium">
               Forms
             </Link>
