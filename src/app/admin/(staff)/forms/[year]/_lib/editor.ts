@@ -1,3 +1,4 @@
+import { supportsExclusive } from "@/lib/exclusive-options";
 import { BuilderField, BuilderSection, FieldType, FormStructure, StructureProblem } from "@/models/admin";
 import { CampForm } from "@/models/camp-form";
 
@@ -44,6 +45,13 @@ const withoutKey = <T extends { key: string }>(obj: T): Omit<T, "key"> => {
   return copy as Omit<T, "key">;
 };
 
+const exclusiveFor = (field: BuilderField) => {
+  if (!supportsExclusive(field.type)) return undefined;
+  const options = new Set((field.options ?? []).map((o) => o.trim()));
+  const kept = [...new Set((field.exclusiveOptions ?? []).map((o) => o.trim()))].filter((o) => options.has(o));
+  return kept.length ? kept : undefined;
+};
+
 export function toPayload(form: EditorForm, optionTypes: Set<FieldType>): FormStructure {
   return clean({
     formTitle: form.formTitle.trim(),
@@ -59,6 +67,7 @@ export function toPayload(form: EditorForm, optionTypes: Set<FieldType>): FormSt
             options: optionTypes.has(field.type)
               ? (field.options ?? []).map((o) => o.trim()).filter(Boolean)
               : undefined,
+            exclusiveOptions: exclusiveFor(field),
           })
         ),
       })
@@ -120,6 +129,7 @@ export function toPreview(form: EditorForm, year: number, optionTypes: Set<Field
         placeholder: f.placeholder || undefined,
         link: f.link || undefined,
         options: optionTypes.has(f.type) ? (f.options ?? []).map((o) => o.trim()).filter(Boolean) : undefined,
+        exclusiveOptions: exclusiveFor(f),
       })),
     })),
   };

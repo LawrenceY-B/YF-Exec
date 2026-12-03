@@ -32,7 +32,6 @@ export function StatTile({ label, value, sub }: { label: string; value: string |
   );
 }
 
-/** One whole split into parts, e.g. Male / Female. */
 export function SegmentedBar({
   parts,
   title,
@@ -78,7 +77,6 @@ export function SegmentedBar({
   );
 }
 
-/** Horizontal bars for a single series (counts per category). */
 export function BarList({
   title,
   rows,
@@ -144,7 +142,6 @@ const niceMax = (n: number) => {
   return Math.ceil(n / step) * step;
 };
 
-/** Running total of registrations over time, with a crosshair. */
 export function CumulativeChart({
   title,
   points,
@@ -298,7 +295,6 @@ export function CumulativeChart({
   );
 }
 
-/** Columns for comparing years. */
 export function ColumnChart({
   title,
   rows,

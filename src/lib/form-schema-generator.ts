@@ -1,4 +1,5 @@
 import { CONDITIONAL_FIELDS, isEmptyValue } from "@/lib/conditional-fields";
+import { exclusiveConflict } from "@/lib/exclusive-options";
 import { CampForm, Field } from "@/models/camp-form";
 import { isValidPhoneNumber } from "react-phone-number-input";
 import { z } from "zod";
@@ -11,8 +12,15 @@ function buildFieldSchema(field: Field): z.ZodTypeAny {
 
   switch (field.type) {
     case "multiselect":
-    case "checkbox":
-      return required ? z.array(z.string()).min(1, requiredMsg) : z.array(z.string()).optional().default([]);
+    case "checkbox": {
+      const answers = (required ? z.array(z.string()).min(1, requiredMsg) : z.array(z.string())).superRefine(
+        (value, ctx) => {
+          const conflict = exclusiveConflict(value, field.exclusiveOptions);
+          if (conflict) ctx.addIssue({ code: "custom", message: `"${conflict}" can't be combined with other answers` });
+        }
+      );
+      return required ? answers : answers.optional().default([]);
+    }
 
     case "email":
       return required

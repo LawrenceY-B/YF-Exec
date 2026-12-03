@@ -1,5 +1,6 @@
 "use client";
 
+import { supportsExclusive } from "@/lib/exclusive-options";
 import { cn } from "@/lib/utils";
 import { FieldType } from "@/models/admin";
 import { useSortable } from "@dnd-kit/sortable";
@@ -58,8 +59,24 @@ export function FieldCard({
   const cantRetype = isCore || isLocked;
   const cantDelete = isCore || isLocked;
   const options = field.options ?? [];
+  const exclusive = field.exclusiveOptions ?? [];
+  const multiChoice = supportsExclusive(field.type);
 
   const setOptions = (next: string[]) => onChange({ options: next });
+  const renameOption = (i: number, text: string) =>
+    onChange({
+      options: options.map((o, j) => (j === i ? text : o)),
+      exclusiveOptions: exclusive.map((x) => (x === options[i] ? text : x)),
+    });
+  const removeOption = (i: number) =>
+    onChange({
+      options: options.filter((_, j) => j !== i),
+      exclusiveOptions: exclusive.filter((x) => x !== options[i]),
+    });
+  const toggleExclusive = (option: string) =>
+    onChange({
+      exclusiveOptions: exclusive.includes(option) ? exclusive.filter((x) => x !== option) : [...exclusive, option],
+    });
   const moveOption = (i: number, dir: -1 | 1) => {
     const next = [...options];
     [next[i], next[i + dir]] = [next[i + dir], next[i]];
@@ -213,8 +230,24 @@ export function FieldCard({
                       className={input}
                       value={opt}
                       maxLength={200}
-                      onChange={(e) => setOptions(options.map((o, j) => (j === i ? e.target.value : o)))}
+                      onChange={(e) => renameOption(i, e.target.value)}
                     />
+                    {multiChoice ? (
+                      <button
+                        type="button"
+                        aria-pressed={exclusive.includes(opt)}
+                        onClick={() => toggleExclusive(opt)}
+                        title="When ticked, this must be the only answer"
+                        className={cn(
+                          "shrink-0 rounded-full border px-2.5 py-1 text-xs whitespace-nowrap transition-colors",
+                          exclusive.includes(opt)
+                            ? "border-foreground bg-foreground text-background"
+                            : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
+                        )}
+                      >
+                        Only answer
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       aria-label="Move option up"
@@ -237,7 +270,7 @@ export function FieldCard({
                       type="button"
                       aria-label="Remove option"
                       disabled={options.length <= 1}
-                      onClick={() => setOptions(options.filter((_, j) => j !== i))}
+                      onClick={() => removeOption(i)}
                       className="hover:bg-destructive/10 hover:text-destructive grid size-9 shrink-0 place-items-center rounded-lg disabled:opacity-30"
                     >
                       <XIcon className="size-3.5" />
@@ -252,6 +285,12 @@ export function FieldCard({
               >
                 <PlusIcon className="size-3.5" /> Add option
               </button>
+              {multiChoice ? (
+                <p className="text-muted-foreground mt-2 text-xs">
+                  Mark an option <strong>Only answer</strong> (like &ldquo;All the days&rdquo; or &ldquo;None&rdquo;) so
+                  it can&apos;t be ticked together with other options.
+                </p>
+              ) : null}
             </div>
           ) : (
             <div className="md:col-span-2">

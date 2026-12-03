@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { isConditionalField, isFieldActive } from "@/lib/conditional-fields";
+import { toggleChoice } from "@/lib/exclusive-options";
 import generateZodSchema from "@/lib/form-schema-generator";
 import { EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -359,7 +360,7 @@ export default function CampForm() {
                   key={option}
                   checked={selected.includes(option)}
                   onCheckedChange={(checked) =>
-                    f.onChange(checked ? [...selected, option] : selected.filter((v) => v !== option))
+                    f.onChange(toggleChoice(selected, option, checked === true, field.exclusiveOptions))
                   }
                   className={cn(chipClass, "text-left")}
                 >

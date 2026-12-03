@@ -40,7 +40,6 @@ export function ageBreakdown(attendees: Attendee[]) {
   return { rows: AGE_GROUPS.map((label) => ({ label, value: counts.get(label) ?? 0 })), unknown };
 }
 
-/** Registrations per day, with the running total. */
 export function timeline(attendees: Attendee[]) {
   const perDay = new Map<string, number>();
   for (const a of attendees) {

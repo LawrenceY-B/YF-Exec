@@ -41,6 +41,7 @@ export interface BuilderField {
   description?: string;
   placeholder?: string;
   options?: string[];
+  exclusiveOptions?: string[];
   link?: string;
 }
 

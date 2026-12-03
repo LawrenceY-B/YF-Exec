@@ -42,6 +42,7 @@ export interface Field {
     | "checkbox";
   required?: boolean;
   options?: string[];
+  exclusiveOptions?: string[];
   description?: string;
   placeholder?: string;
   link?: string;
