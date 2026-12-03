@@ -17,13 +17,14 @@ import { useCampStore } from "@/store/camp.store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
 import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
-import { format } from "date-fns";
+import { format, isValid, parseISO } from "date-fns";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
   ArrowUpRightIcon,
   CalendarIcon,
   CheckIcon,
+  ChevronDownIcon,
   LoaderCircleIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
@@ -39,6 +40,13 @@ export const calculateAge = (dateOfBirth: Date): number => {
     age--;
   }
   return age;
+};
+
+/** Parses stored dates ("YYYY-MM-DD", or older full ISO strings) as local dates. */
+const toDate = (value: unknown) => {
+  if (typeof value !== "string" || !value) return undefined;
+  const date = parseISO(value);
+  return isValid(date) ? date : undefined;
 };
 
 const fieldControlClass =
@@ -108,7 +116,7 @@ function FieldShell({
 
 export default function CampForm() {
   const { campQuestionData } = useCampStore();
-  const { updateFormData, submitForm, campFormData, isSubmitting } = useCampContext();
+  const { updateFormData, submitForm, campFormData, isSubmitting, serverErrors } = useCampContext();
   const { currentStep, totalSteps, nextStep, prevStep } = useCampStepperStore();
   const root = useRef<HTMLFormElement>(null);
   const submittedRef = useRef(false);
@@ -126,7 +134,7 @@ export default function CampForm() {
 
   // This component is keyed by step, so defaults are computed once per step.
   const defaultValues = useMemo(() => {
-    const defaults: Record<string, string | string[]> = { timestamp: new Date().toISOString() };
+    const defaults: Record<string, string | string[]> = {};
     currentSection?.fields.forEach((field) => {
       if (field.id === "timestamp") return;
       defaults[field.id] = toDefaultValue(field, campFormData?.[field.id as keyof Details]);
@@ -149,8 +157,8 @@ export default function CampForm() {
   // Derived values: age from DOB, and clearing conditional fields that no longer apply.
   useEffect(() => {
     const dob = values.dob;
-    if (typeof dob === "string" && dob.trim() !== "" && !isNaN(Date.parse(dob))) {
-      const age = String(calculateAge(new Date(dob)));
+    if (toDate(dob)) {
+      const age = String(calculateAge(toDate(dob)!));
       if (form.getValues("age") !== age) form.setValue("age", age, { shouldValidate: form.formState.isSubmitted });
     }
     currentSection?.fields.forEach((field) => {
@@ -162,6 +170,14 @@ export default function CampForm() {
       }
     });
   }, [values, currentSection, form]);
+
+  // Show errors the server returned for fields on this step.
+  useEffect(() => {
+    const ids = new Set(currentSection?.fields.map((f) => f.id));
+    serverErrors.forEach((e) => {
+      if (ids.has(e.path)) form.setError(e.path, { type: "server", message: e.message.replace(/"/g, "") });
+    });
+  }, [serverErrors, currentSection, form]);
 
   // Keep a draft of this step when leaving it without submitting (Back, or clicking an earlier step).
   useEffect(() => {
@@ -219,7 +235,7 @@ export default function CampForm() {
         return (
           <FormControl>
             <PhoneInput
-              placeholder="Enter phone number"
+              placeholder={field.placeholder || "Enter phone number"}
               value={(f.value as string) || ""}
               onChange={f.onChange}
               onBlur={f.onBlur}
@@ -232,7 +248,7 @@ export default function CampForm() {
         return (
           <FormControl>
             <Textarea
-              placeholder="Type your answer…"
+              placeholder={field.placeholder || "Type your answer…"}
               {...f}
               value={(f.value as string) || ""}
               data-lenis-prevent
@@ -248,7 +264,7 @@ export default function CampForm() {
             <Input
               type="number"
               inputMode="numeric"
-              placeholder={isCalculatedAge ? "Calculated from your date of birth" : "0"}
+              placeholder={isCalculatedAge ? "Calculated from your date of birth" : field.placeholder || "0"}
               {...f}
               value={(f.value as string) || ""}
               readOnly={isCalculatedAge}
@@ -272,7 +288,7 @@ export default function CampForm() {
                     !f.value && "text-muted-foreground"
                   )}
                 >
-                  {f.value ? format(new Date(f.value as string), "PPP") : "Pick a date"}
+                  {toDate(f.value) ? format(toDate(f.value)!, "PPP") : field.placeholder || "Pick a date"}
                   <CalendarIcon className="ml-auto size-4 opacity-60" />
                 </button>
               </FormControl>
@@ -280,11 +296,11 @@ export default function CampForm() {
             <PopoverContent className="w-auto rounded-2xl p-0" align="start">
               <Calendar
                 mode="single"
-                selected={f.value ? new Date(f.value as string) : undefined}
-                onSelect={(date) => f.onChange(date?.toISOString() ?? "")}
+                selected={toDate(f.value)}
+                onSelect={(date) => f.onChange(date ? format(date, "yyyy-MM-dd") : "")}
                 disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
                 captionLayout="dropdown"
-                defaultMonth={f.value ? new Date(f.value as string) : new Date(2005, 0)}
+                defaultMonth={toDate(f.value) ?? new Date(2005, 0)}
               />
             </PopoverContent>
           </Popover>
@@ -304,6 +320,36 @@ export default function CampForm() {
                 </RadioGroupPrimitive.Item>
               ))}
             </RadioGroupPrimitive.Root>
+          </FormControl>
+        );
+
+      case "select":
+        return (
+          <FormControl>
+            <div className="relative">
+              <select
+                name={f.name}
+                ref={f.ref}
+                onBlur={f.onBlur}
+                value={(f.value as string) || ""}
+                onChange={(e) => f.onChange(e.target.value)}
+                className={cn(
+                  fieldControlClass,
+                  "border-input w-full cursor-pointer appearance-none border pr-12 outline-none",
+                  !f.value && "text-muted-foreground"
+                )}
+              >
+                <option value="" disabled>
+                  {field.placeholder || "Choose an option"}
+                </option>
+                {field.options?.map((option) => (
+                  <option key={option} value={option} className="text-foreground">
+                    {option}
+                  </option>
+                ))}
+              </select>
+              <ChevronDownIcon className="pointer-events-none absolute top-1/2 right-5 size-4 -translate-y-1/2 opacity-60" />
+            </div>
           </FormControl>
         );
 
@@ -338,7 +384,7 @@ export default function CampForm() {
           <FormControl>
             <Input
               type={field.type === "email" ? "email" : "text"}
-              placeholder={field.type === "email" ? "name@example.com" : "Type your answer…"}
+              placeholder={field.placeholder || (field.type === "email" ? "name@example.com" : "Type your answer…")}
               {...f}
               value={(f.value as string) || ""}
               className={fieldControlClass}

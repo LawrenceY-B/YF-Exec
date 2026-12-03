@@ -4,7 +4,8 @@ import { Magnetic } from "@/components/motion/magnetic";
 import { SplitChars } from "@/components/motion/split-chars";
 import { EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
 import { useCampStepperStore } from "@/store/camp-stepper.store";
-import { ArrowRightIcon } from "lucide-react";
+import { useCampStore } from "@/store/camp.store";
+import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 
@@ -12,6 +13,7 @@ export default function SuccessPage() {
   const router = useRouter();
   const root = useRef<HTMLElement>(null);
   const resetStepper = useCampStepperStore((s) => s.resetStepper);
+  const prospectusUrl = useCampStore((s) => s.campQuestionData?.prospectusUrl);
 
   useGSAP(
     () => {
@@ -60,6 +62,19 @@ export default function SuccessPage() {
         Your registration has been submitted. You’ll receive an SMS confirmation shortly with everything you need to
         know.
       </p>
+
+      {prospectusUrl ? (
+        <a
+          data-fade
+          href={prospectusUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-ember group mt-4 inline-flex w-fit items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+        >
+          Read the camp prospectus
+          <ArrowUpRightIcon className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </a>
+      ) : null}
 
       <div data-fade className="mt-10">
         <Magnetic strength={0.2}>

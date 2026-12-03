@@ -4,7 +4,7 @@ import { Magnetic } from "@/components/motion/magnetic";
 import { SplitChars } from "@/components/motion/split-chars";
 import { EASE_IN_OUT, EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
 import { useLenis } from "lenis/react";
-import { ArrowDownIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpRightIcon } from "lucide-react";
 import { useRef } from "react";
 
 type Props = {
@@ -12,9 +12,10 @@ type Props = {
   title: string;
   description: string;
   sectionCount: number;
+  prospectusUrl?: string;
 };
 
-export default function CampHero({ year, title, description, sectionCount }: Props) {
+export default function CampHero({ year, title, description, sectionCount, prospectusUrl }: Props) {
   const root = useRef<HTMLElement>(null);
   const lenis = useLenis();
 
@@ -85,6 +86,18 @@ export default function CampHero({ year, title, description, sectionCount }: Pro
             <p data-fade className="text-muted-foreground mt-3 max-w-prose text-sm leading-relaxed md:text-base">
               {description}
             </p>
+          ) : null}
+          {prospectusUrl ? (
+            <a
+              data-fade
+              href={prospectusUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-ember group mt-4 inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+            >
+              Read the camp prospectus
+              <ArrowUpRightIcon className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            </a>
           ) : null}
         </div>
 

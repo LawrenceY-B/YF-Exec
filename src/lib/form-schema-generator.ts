@@ -52,6 +52,7 @@ function buildFieldSchema(field: Field): z.ZodTypeAny {
         : z.string().optional().or(z.literal(""));
 
     case "radio":
+    case "select":
       if (field.options && field.options.length > 0) {
         const options = field.options as [string, ...string[]];
         return required ? z.enum(options, { error: requiredMsg }) : z.enum(options).optional().or(z.literal(""));
@@ -64,9 +65,7 @@ function buildFieldSchema(field: Field): z.ZodTypeAny {
 }
 
 export default function generateZodSchema(config: CampForm | null) {
-  const shape: Record<string, z.ZodTypeAny> = {
-    timestamp: z.string().min(1, "Timestamp is required"),
-  };
+  const shape: Record<string, z.ZodTypeAny> = {};
   const labels: Record<string, string> = {};
 
   config?.sections.forEach((section) => {

@@ -10,6 +10,7 @@ export interface CampForm {
   formId: string;
   formTitle: string;
   description: string;
+  prospectusUrl?: string;
   sections: Section[];
 }
 
@@ -23,10 +24,22 @@ export interface Section {
 export interface Field {
   id: string;
   label: string;
-  type: "text" | "email" | "tel" | "number" | "date" | "datetime" | "textarea" | "radio" | "multiselect" | "checkbox";
+  type:
+    | "text"
+    | "email"
+    | "tel"
+    | "number"
+    | "date"
+    | "datetime"
+    | "textarea"
+    | "radio"
+    | "select"
+    | "multiselect"
+    | "checkbox";
   required?: boolean;
   options?: string[];
   description?: string;
+  placeholder?: string;
   link?: string;
 }
 
@@ -37,7 +50,6 @@ export interface ICampRegistration {
 }
 
 export interface Details {
-  timestamp: string;
   firstName: string;
   surname: string;
   otherNames: string;

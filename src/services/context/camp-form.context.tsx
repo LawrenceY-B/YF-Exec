@@ -1,4 +1,5 @@
 import { Details, ICampRegistration } from "@/models/camp-form";
+import { ApiError, ApiFieldError } from "@/services/api/camp.api";
 import { useCampStepperStore } from "@/store/camp-stepper.store";
 import { useCampStore } from "@/store/camp.store";
 import { useRouter } from "next/navigation";
@@ -13,6 +14,8 @@ type CampFormContextType = {
   isSubmitting: boolean;
   hasUnsavedChanges: boolean;
   resetForm: () => void;
+  /** Per-field errors returned by the server on the last submission, keyed by field id. */
+  serverErrors: ApiFieldError[];
 };
 
 const CampFormContext = createContext<CampFormContextType | undefined>(undefined);
@@ -21,10 +24,11 @@ export const CampFormProvider = ({ children }: { children: React.ReactNode }) =>
   const [campFormData, setCampFormData] = useState<Partial<Details> | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [serverErrors, setServerErrors] = useState<ApiFieldError[]>([]);
 
   const router = useRouter();
   const { submitCampRegistration, resetSubmissionData, campQuestionData, campYear } = useCampStore();
-  const resetStepper = useCampStepperStore((s) => s.resetStepper);
+  const { resetStepper, goToStep } = useCampStepperStore();
 
   const updateFormData = useCallback((updates: Partial<Details>) => {
     setCampFormData((prev) => ({ ...(prev ?? {}), ...updates }));
@@ -38,7 +42,10 @@ export const CampFormProvider = ({ children }: { children: React.ReactNode }) =>
   }, [resetSubmissionData]);
 
   const submitForm = async (finalStepData?: Partial<Details>) => {
-    const details = { ...(campFormData ?? {}), ...(finalStepData ?? {}) } as Details;
+    const merged: Record<string, unknown> = { ...(campFormData ?? {}), ...(finalStepData ?? {}) };
+    // The server records submittedAt itself; never send a client timestamp.
+    delete merged.timestamp;
+    const details = merged as unknown as Details;
     const data: ICampRegistration = {
       formId: campQuestionData?.formId || "",
       year: campYear || 0,
@@ -50,6 +57,7 @@ export const CampFormProvider = ({ children }: { children: React.ReactNode }) =>
     }
 
     setIsSubmitting(true);
+    setServerErrors([]);
     try {
       await submitCampRegistration(data);
       setHasUnsavedChanges(false);
@@ -57,6 +65,17 @@ export const CampFormProvider = ({ children }: { children: React.ReactNode }) =>
       // Start the next registration from a clean slate.
       resetStepper();
       setCampFormData(null);
+    } catch (error) {
+      if (error instanceof ApiError && error.errors.length > 0) {
+        // Keep everything typed so far, then send the user to the first step with a problem.
+        setCampFormData(details);
+        setServerErrors(error.errors);
+        const stepWithError = campQuestionData?.sections.findIndex((section) =>
+          section.fields.some((field) => error.errors.some((e) => e.path === field.id))
+        );
+        if (stepWithError !== undefined && stepWithError >= 0) goToStep(stepWithError);
+      }
+      throw error;
     } finally {
       setIsSubmitting(false);
     }
@@ -72,6 +91,7 @@ export const CampFormProvider = ({ children }: { children: React.ReactNode }) =>
         isSubmitting,
         hasUnsavedChanges,
         resetForm,
+        serverErrors,
       }}
     >
       {children}

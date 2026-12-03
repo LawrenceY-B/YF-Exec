@@ -25,15 +25,17 @@ function Loader() {
   );
 }
 
-function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+function ErrorState({ message, notOpen, onRetry }: { message: string; notOpen: boolean; onRetry: () => void }) {
   return (
     <section className="flex min-h-svh flex-col items-start justify-center px-5 md:px-10">
-      <p className="text-eyebrow text-muted-foreground">Something went wrong</p>
+      <p className="text-eyebrow text-muted-foreground">{notOpen ? "Camp registration" : "Something went wrong"}</p>
       <h1 className="font-display mt-4 max-w-3xl text-5xl leading-[1.02] md:text-7xl">
-        We couldn’t load the registration form.
+        {notOpen ? "Registration isn’t open." : "We couldn’t load the registration form."}
       </h1>
       <p className="text-muted-foreground mt-4 max-w-prose">
-        {message}. Please try again, or contact the Youth Fellowship executives if this keeps happening.
+        {notOpen
+          ? "Registration for camp has either closed or hasn’t opened yet. Keep an eye on Youth Fellowship announcements; the form will appear here when registration is open."
+          : `${message.replace(/\.$/, "")}. Please try again, or contact the Youth Fellowship executives if this keeps happening.`}
       </p>
       <button
         type="button"
@@ -41,14 +43,14 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
         className="bg-foreground text-background focus-visible:ring-ember/40 mt-8 inline-flex h-12 items-center gap-2 rounded-full px-6 font-medium focus-visible:ring-4 focus-visible:outline-none"
       >
         <RotateCcwIcon className="size-4" />
-        Try again
+        {notOpen ? "Check again" : "Try again"}
       </button>
     </section>
   );
 }
 
 export default function CampRegistrationContent() {
-  const { campQuestionData, loading, error, fetchCampQuestions } = useCampStore();
+  const { campQuestionData, loading, error, notOpen, fetchCampQuestions } = useCampStore();
   const currentStep = useCampStepperStore((s) => s.currentStep);
   const lenis = useLenis();
   const previousStep = useRef(currentStep);
@@ -67,8 +69,14 @@ export default function CampRegistrationContent() {
 
   if (loading && !campQuestionData) return <Loader />;
 
-  if (error || !campQuestionData) {
-    return <ErrorState message={error || "The form is unavailable right now"} onRetry={fetchCampQuestions} />;
+  if (notOpen || error || !campQuestionData) {
+    return (
+      <ErrorState
+        message={error || "The form is unavailable right now"}
+        notOpen={notOpen}
+        onRetry={fetchCampQuestions}
+      />
+    );
   }
 
   return (
@@ -78,6 +86,7 @@ export default function CampRegistrationContent() {
         title={campQuestionData.formTitle}
         description={campQuestionData.description}
         sectionCount={campQuestionData.sections.length}
+        prospectusUrl={campQuestionData.prospectusUrl}
       />
 
       <Marquee items={["Register now", `Camp ${campQuestionData.year}`, "LIC Youth Fellowship", "Come as you are"]} />
