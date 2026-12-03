@@ -1,14 +1,16 @@
 "use client";
 
 import { cardClass, inputClass, primaryButton } from "@/components/admin/admin-ui";
+import { TabletOnly } from "@/components/admin/tablet-only";
 import { SplitChars } from "@/components/motion/split-chars";
 import { ThemeToggle } from "@/components/site-header";
 import { EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { sendSignInCode, verifySignInCode } from "@/services/api/admin.api";
 import { isStaff, useAdminSession } from "@/store/admin-session.store";
-import { ArrowLeftIcon, ArrowRightIcon, LoaderCircleIcon } from "lucide-react";
+import { ArrowLeftIcon, ArrowRightIcon, HourglassIcon, LoaderCircleIcon } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 
@@ -23,9 +25,8 @@ function SignInForm() {
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(
-    params.get("denied") ? "That account doesn't have exec access. Ask a super admin to give you a role." : null
-  );
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<{ name?: string } | null>(params.get("denied") ? {} : null);
   const [cooldown, setCooldown] = useState(0);
   const codeRef = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -78,7 +79,7 @@ function SignInForm() {
       const session = signIn(token);
       if (!isStaff(session?.role)) {
         signOut();
-        setError("You're signed in, but this account doesn't have exec access. Ask a super admin to give you a role.");
+        setPending({ name: session?.name.split(" ")[0] });
         return;
       }
       router.replace("/admin");
@@ -127,7 +128,31 @@ function SignInForm() {
             </p>
           ) : null}
 
-          {step === "email" ? (
+          {pending ? (
+            <div role="status">
+              <span className="border-ember text-ember grid size-12 place-items-center rounded-full border">
+                <HourglassIcon className="size-5" />
+              </span>
+              <h2 className="font-display mt-5 text-4xl leading-tight">
+                {pending.name ? `Almost there, ${pending.name}` : "Waiting for approval"}
+              </h2>
+              <p className="text-muted-foreground mt-3 text-sm leading-relaxed">
+                Your account is set up, but a super admin still needs to give it exec access. Let them know you&apos;ve
+                signed up, then sign in again once they&apos;ve approved you.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setPending(null);
+                  setStep("email");
+                  setCode("");
+                }}
+                className={cn(primaryButton, "mt-8 h-12 w-full text-base")}
+              >
+                Back to sign in
+              </button>
+            </div>
+          ) : step === "email" ? (
             <form onSubmit={requestCode} noValidate>
               <label htmlFor="email" className="text-eyebrow text-muted-foreground">
                 Email
@@ -155,6 +180,12 @@ function SignInForm() {
                 Send code
                 {!busy ? <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" /> : null}
               </button>
+              <p className="text-muted-foreground mt-5 text-center text-sm">
+                New to the exec?{" "}
+                <Link href="/admin/sign-up" className="text-ember font-medium underline-offset-4 hover:underline">
+                  Create an account
+                </Link>
+              </p>
             </form>
           ) : (
             <form
@@ -223,8 +254,10 @@ function SignInForm() {
 
 export default function SignInPage() {
   return (
-    <Suspense>
-      <SignInForm />
-    </Suspense>
+    <TabletOnly>
+      <Suspense>
+        <SignInForm />
+      </Suspense>
+    </TabletOnly>
   );
 }

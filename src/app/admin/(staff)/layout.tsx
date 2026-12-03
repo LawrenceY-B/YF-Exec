@@ -1,19 +1,21 @@
 "use client";
 
 import { OPEN_GUIDE_EVENT } from "@/components/admin/onboarding-tour";
+import { TabletOnly } from "@/components/admin/tablet-only";
 import { ThemeToggle } from "@/components/site-header";
 import { isStaff, useAdminSession } from "@/store/admin-session.store";
 import { guardedLeave } from "@/store/leave-guard.store";
 import { CircleHelpIcon, LogOutIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 const ROLE_LABEL = { SUPER_ADMIN: "Super admin", ADMIN: "Admin", USER: "Member" } as const;
 
-export default function StaffLayout({ children }: { children: React.ReactNode }) {
+function StaffShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { hydrated, user, isValid, signOut } = useAdminSession();
   const allowed = hydrated && isValid() && isStaff(user?.role);
 
@@ -45,9 +47,23 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
           </Link>
 
           <nav aria-label="Exec" className="hidden items-center gap-1 text-sm sm:flex">
-            <Link href="/admin" className="bg-foreground text-background rounded-full px-4 py-1.5 font-medium">
-              Forms
-            </Link>
+            {[
+              { href: "/admin", label: "Forms", active: pathname === "/admin" || pathname.startsWith("/admin/forms") },
+              { href: "/admin/users", label: "Users", active: pathname.startsWith("/admin/users") },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={item.active ? "page" : undefined}
+                className={
+                  item.active
+                    ? "bg-foreground text-background rounded-full px-4 py-1.5 font-medium"
+                    : "text-muted-foreground hover:text-foreground rounded-full px-4 py-1.5 transition-colors"
+                }
+              >
+                {item.label}
+              </Link>
+            ))}
           </nav>
 
           <div className="flex items-center gap-2">
@@ -82,5 +98,13 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
       </header>
       <main className="px-5 pt-12 pb-24 md:px-10 md:pt-16">{children}</main>
     </>
+  );
+}
+
+export default function StaffLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <TabletOnly>
+      <StaffShell>{children}</StaffShell>
+    </TabletOnly>
   );
 }

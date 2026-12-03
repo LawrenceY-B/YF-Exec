@@ -94,3 +94,13 @@ export interface TemplateSummary {
 
 export type CreateFormStart =
   { kind: "template"; templateId: string } | { kind: "copy"; copyFromYear: number } | { kind: "blank" };
+
+export interface ExecUser {
+  user_id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: StaffRole;
+  isVerified: boolean;
+  createdAt?: string;
+}

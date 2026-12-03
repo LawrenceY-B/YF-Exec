@@ -1,6 +1,7 @@
 import {
   BuilderMeta,
   CreateFormStart,
+  ExecUser,
   FormDetail,
   FormStructure,
   FormSummary,
@@ -17,6 +18,22 @@ const json = (body: unknown) => JSON.stringify(body);
 
 export const sendSignInCode = (email: string) =>
   request(`${AUTH}/signin-email`, { method: "POST", body: json({ email }) });
+
+export const registerExec = (details: { name: string; email: string; phone: string }) =>
+  request(`${AUTH}/register`, { method: "POST", body: json(details) });
+
+export async function verifyEmail(token: string, userid: string) {
+  const qs = new URLSearchParams({ token, userid });
+  return request<{ alreadyVerified?: boolean }>(`${AUTH}/verify?${qs}`);
+}
+
+export async function listUsers(token: string): Promise<ExecUser[]> {
+  const res = await request<ExecUser[]>(`${AUTH}/getusers`, { token });
+  return res.data ?? [];
+}
+
+export const changeUserRole = (token: string, userId: string, role: "ADMIN" | "USER") =>
+  request(`${AUTH}/users/${encodeURIComponent(userId)}/role`, { method: "PUT", token, body: json({ role }) });
 
 export async function verifySignInCode(email: string, otp: string): Promise<string> {
   const res = await request(`${AUTH}/verify-otp`, { method: "POST", body: json({ email, otp }) });
