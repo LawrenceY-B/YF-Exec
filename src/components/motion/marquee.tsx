@@ -4,7 +4,6 @@ import { gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
 import { useLenis } from "lenis/react";
 import { useRef } from "react";
 
-/** Infinite marquee whose speed and direction follow scroll velocity. */
 export function Marquee({ items, speed = 60 }: { items: string[]; speed?: number }) {
   const root = useRef<HTMLDivElement>(null);
   const tween = useRef<gsap.core.Tween | null>(null);

@@ -70,12 +70,10 @@ const CampStepper = () => {
         ) : null}
       </div>
 
-      {/* Mobile: horizontal progress bar */}
       <div className="bg-border relative mt-8 h-px w-full lg:hidden">
         <div data-progress-x className="bg-ember absolute inset-0 origin-left" style={{ transform: "scaleX(0)" }} />
       </div>
 
-      {/* Desktop: vertical step list */}
       <nav aria-label="Form sections" className="relative mt-12 hidden pl-6 lg:block">
         <div className="bg-border absolute top-1 bottom-1 left-0 w-px">
           <div data-progress-y className="bg-ember absolute inset-0 origin-top" style={{ transform: "scaleY(0)" }} />

@@ -1,62 +1,8 @@
 import { ICampRegistration, IGetQuestionsResponse } from "@/models/camp-form";
+import { ApiError, request } from "./http";
 
-export type ApiFieldError = { path: string; message: string };
-
-/** Error from the backend, carrying its HTTP status, response code and any per-field errors. */
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    public status: number,
-    public responseCode?: string,
-    public errors: ApiFieldError[] = []
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
-
-type ApiResponse<T = unknown> = {
-  success: boolean;
-  responseCode: string;
-  message: string;
-  data?: T;
-  errors?: ApiFieldError[];
-};
-
-const getApiUrl = () => {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  if (!apiUrl) throw new Error("API URL is not defined");
-  return apiUrl;
-};
-
-async function request<T>(path: string, init?: RequestInit): Promise<ApiResponse<T>> {
-  let res: Response;
-  try {
-    res = await fetch(`${getApiUrl()}${path}`, {
-      ...init,
-      headers: { "Content-Type": "application/json", ...init?.headers },
-    });
-  } catch {
-    throw new ApiError("We couldn't reach the server. Check your connection and try again", 0);
-  }
-
-  let body: ApiResponse<T> | null = null;
-  try {
-    body = await res.json();
-  } catch {
-    // Non-JSON body; handled below.
-  }
-
-  if (!res.ok || !body || body.success === false) {
-    throw new ApiError(
-      body?.message || `Request failed (${res.status})`,
-      res.status,
-      body?.responseCode,
-      body?.errors ?? []
-    );
-  }
-  return body;
-}
+export { ApiError } from "./http";
+export type { ApiFieldError } from "./http";
 
 /**
  * Which camp year(s) to try. NEXT_PUBLIC_CAMP_YEAR pins it; otherwise try next year first

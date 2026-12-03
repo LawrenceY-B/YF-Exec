@@ -32,7 +32,6 @@ export default function CampHero({ year, title, description, sectionCount, prosp
         .from("[data-rule]", { scaleX: 0, transformOrigin: "left", duration: 1.4 }, "-=1.1")
         .from("[data-fade]", { y: 24, autoAlpha: 0, duration: 1, stagger: 0.08 }, "-=1.1");
 
-      // Scroll-linked parallax: headline drifts up and dims as the form comes in.
       gsap.to("[data-headline]", {
         yPercent: -18,
         autoAlpha: 0.15,
@@ -54,7 +53,7 @@ export default function CampHero({ year, title, description, sectionCount, prosp
 
       <div
         data-fade
-        className="text-eyebrow text-muted-foreground mb-6 flex items-center justify-between gap-4 md:mb-10"
+        className="text-eyebrow text-muted-foreground mb-8 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4 md:mb-10"
       >
         <span>Annual Youth Camp — {year}</span>
         <span className="flex items-center gap-2">
@@ -108,7 +107,7 @@ export default function CampHero({ year, title, description, sectionCount, prosp
           </div>
           <div>
             <dt className="text-eyebrow text-muted-foreground">Takes</dt>
-            <dd className="mt-1 text-2xl font-medium">~6 min</dd>
+            <dd className="mt-1 text-2xl font-medium whitespace-nowrap">~6 min</dd>
           </div>
         </dl>
 

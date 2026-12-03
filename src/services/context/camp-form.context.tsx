@@ -9,12 +9,10 @@ type CampFormContextType = {
   campFormData: Partial<Details> | null;
   setCampFormData: (data: Partial<Details> | null) => void;
   updateFormData: (updates: Partial<Details>) => void;
-  /** Submits everything collected so far, merged with the final step's values. */
   submitForm: (finalStepData?: Partial<Details>) => Promise<void>;
   isSubmitting: boolean;
   hasUnsavedChanges: boolean;
   resetForm: () => void;
-  /** Per-field errors returned by the server on the last submission, keyed by field id. */
   serverErrors: ApiFieldError[];
 };
 
@@ -62,12 +60,10 @@ export const CampFormProvider = ({ children }: { children: React.ReactNode }) =>
       await submitCampRegistration(data);
       setHasUnsavedChanges(false);
       router.push("/success");
-      // Start the next registration from a clean slate.
       resetStepper();
       setCampFormData(null);
     } catch (error) {
       if (error instanceof ApiError && error.errors.length > 0) {
-        // Keep everything typed so far, then send the user to the first step with a problem.
         setCampFormData(details);
         setServerErrors(error.errors);
         const stepWithError = campQuestionData?.sections.findIndex((section) =>

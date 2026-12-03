@@ -1,9 +1,6 @@
 import { cn } from "@/lib/utils";
+import { Fragment } from "react";
 
-/**
- * Splits text into per-character spans (inside an overflow mask) for GSAP reveals.
- * Screen readers get the plain text once.
- */
 export function SplitChars({
   text,
   className,
@@ -14,13 +11,20 @@ export function SplitChars({
   charClassName?: string;
 }) {
   return (
-    <span className={cn("inline-block overflow-hidden pb-[0.08em] align-bottom", className)}>
+    <span className={cn("inline-block max-w-full overflow-hidden pb-[0.08em] align-bottom", className)}>
       <span className="sr-only">{text}</span>
-      <span aria-hidden className="inline-block">
-        {Array.from(text).map((char, i) => (
-          <span key={i} data-char className={cn("inline-block will-change-transform", charClassName)}>
-            {char === " " ? " " : char}
-          </span>
+      <span aria-hidden>
+        {text.split(" ").map((word, w, words) => (
+          <Fragment key={w}>
+            <span className="inline-block whitespace-nowrap">
+              {Array.from(word).map((char, i) => (
+                <span key={i} data-char className={cn("inline-block will-change-transform", charClassName)}>
+                  {char}
+                </span>
+              ))}
+            </span>
+            {w < words.length - 1 ? " " : null}
+          </Fragment>
         ))}
       </span>
     </span>

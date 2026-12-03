@@ -1,0 +1,48 @@
+import { CreateFormStart, FormDetail, FormSummary, TemplateSummary } from "@/models/admin";
+import { request } from "./http";
+
+const AUTH = "/v1/admin/auth";
+const FORMS = "/v1/admin/forms";
+export const FORM_ID = "camp-registration";
+
+const json = (body: unknown) => JSON.stringify(body);
+
+export const sendSignInCode = (email: string) =>
+  request(`${AUTH}/signin-email`, { method: "POST", body: json({ email }) });
+
+export async function verifySignInCode(email: string, otp: string): Promise<string> {
+  const res = await request(`${AUTH}/verify-otp`, { method: "POST", body: json({ email, otp }) });
+  const token = res.token;
+  if (typeof token !== "string") throw new Error("Sign-in failed: no token returned");
+  return token;
+}
+
+export async function listForms(token: string): Promise<FormSummary[]> {
+  const res = await request<FormSummary[]>(`${FORMS}/?formId=${FORM_ID}`, { token });
+  return res.data ?? [];
+}
+
+export async function getForm(token: string, year: number): Promise<FormDetail> {
+  const res = await request<FormDetail>(`${FORMS}/${FORM_ID}/${year}`, { token });
+  return res.data!;
+}
+
+export async function listTemplates(token: string): Promise<TemplateSummary[]> {
+  const res = await request<TemplateSummary[]>(`${FORMS}/templates`, { token });
+  return res.data ?? [];
+}
+
+export async function createForm(token: string, year: number, start: CreateFormStart) {
+  const body: Record<string, unknown> = { formId: FORM_ID, year };
+  if (start.kind === "template") body.templateId = start.templateId;
+  if (start.kind === "copy") body.copyFromYear = start.copyFromYear;
+  return request<FormDetail>(FORMS, { method: "POST", token, body: json(body) });
+}
+
+export type LifecycleAction = "publish" | "close" | "unpublish";
+
+export const changeFormStatus = (token: string, year: number, action: LifecycleAction) =>
+  request<FormDetail>(`${FORMS}/${FORM_ID}/${year}/${action}`, { method: "POST", token });
+
+export const deleteForm = (token: string, year: number) =>
+  request(`${FORMS}/${FORM_ID}/${year}`, { method: "DELETE", token });

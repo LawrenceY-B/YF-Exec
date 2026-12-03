@@ -8,7 +8,6 @@ type State = {
   loading: boolean;
   submitting: boolean;
   error: string | null;
-  /** True when the backend has no published form (registration closed or not yet open). */
   notOpen: boolean;
   campYear: number;
   campSubmissionData: ICampRegistration | null;
@@ -17,14 +16,12 @@ type Actions = {
   fetchCampQuestions: () => Promise<void>;
   setCampYear: (year: number) => void;
   setCampSubmissionData: (data: ICampRegistration) => void;
-  /** Rejects with an ApiError so callers can show per-field errors. */
   submitCampRegistration: (data: ICampRegistration) => Promise<void>;
   clearError: () => void;
   reset: () => void;
   resetSubmissionData: () => void;
 };
 
-// Backend messages quote field labels (e.g. "\"Surname\" is required"); drop the quotes for display.
 const errorMessage = (err: unknown, fallback: string) =>
   ((err instanceof Error && err.message) || fallback).replace(/"/g, "");
 
@@ -64,7 +61,6 @@ export const useCampStore = create<State & Actions>((set) => ({
       toast.success("Registration submitted!");
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
-        // Registration closed while the form was open: show the closed-registration state.
         set({ submitting: false, notOpen: true, error: errorMessage(err, "Registration isn't open") });
         throw err;
       }

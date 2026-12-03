@@ -42,7 +42,6 @@ export const calculateAge = (dateOfBirth: Date): number => {
   return age;
 };
 
-/** Parses stored dates ("YYYY-MM-DD", or older full ISO strings) as local dates. */
 const toDate = (value: unknown) => {
   if (typeof value !== "string" || !value) return undefined;
   const date = parseISO(value);
@@ -86,10 +85,10 @@ function FieldShell({
     <FormItem data-field className="gap-3">
       <div className="flex items-baseline gap-3">
         <span className="text-eyebrow text-muted-foreground tabular-nums">{String(index).padStart(2, "0")}</span>
-        <FormLabel className="text-base leading-snug font-medium md:text-lg">
+        <FormLabel className="block text-base leading-snug font-medium md:text-lg">
           {field.label}
           {required ? (
-            <span className="text-ember ml-0.5" aria-hidden>
+            <span className="text-ember ml-1" aria-hidden>
               *
             </span>
           ) : null}
@@ -154,7 +153,6 @@ export default function CampForm() {
     [campQuestionData]
   );
 
-  // Derived values: age from DOB, and clearing conditional fields that no longer apply.
   useEffect(() => {
     const dob = values.dob;
     if (toDate(dob)) {
@@ -171,7 +169,6 @@ export default function CampForm() {
     });
   }, [values, currentSection, form]);
 
-  // Show errors the server returned for fields on this step.
   useEffect(() => {
     const ids = new Set(currentSection?.fields.map((f) => f.id));
     serverErrors.forEach((e) => {
@@ -179,7 +176,6 @@ export default function CampForm() {
     });
   }, [serverErrors, currentSection, form]);
 
-  // Keep a draft of this step when leaving it without submitting (Back, or clicking an earlier step).
   useEffect(() => {
     return () => {
       if (!submittedRef.current) updateFormData(form.getValues() as Partial<Details>);
@@ -216,7 +212,6 @@ export default function CampForm() {
     try {
       await submitForm(stepData);
     } catch {
-      // The store already shows a toast; stay on the form so the user can retry.
       submittedRef.current = false;
     }
   };
@@ -264,7 +259,7 @@ export default function CampForm() {
             <Input
               type="number"
               inputMode="numeric"
-              placeholder={isCalculatedAge ? "Calculated from your date of birth" : field.placeholder || "0"}
+              placeholder={isCalculatedAge ? "Auto-filled" : field.placeholder || "0"}
               {...f}
               value={(f.value as string) || ""}
               readOnly={isCalculatedAge}
@@ -398,8 +393,8 @@ export default function CampForm() {
     <Form {...form}>
       <form
         ref={root}
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="flex flex-col gap-10"
+        onSubmit={(e) => form.handleSubmit(onSubmit)(e)}
+        className="flex flex-col gap-8 md:gap-10"
         id="camp-registration-form"
         noValidate
       >

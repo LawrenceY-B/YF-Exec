@@ -59,7 +59,6 @@ export default function CampRegistrationContent() {
     fetchCampQuestions();
   }, [fetchCampQuestions]);
 
-  // Bring the top of the form into view whenever the step changes.
   useEffect(() => {
     if (previousStep.current === currentStep) return;
     previousStep.current = currentStep;
@@ -94,12 +93,12 @@ export default function CampRegistrationContent() {
       <section
         id="register"
         aria-label="Registration form"
-        className="grid gap-12 px-5 py-20 md:px-10 md:py-28 lg:grid-cols-12 lg:gap-16"
+        className="grid gap-10 px-4 py-16 sm:px-5 md:px-10 md:py-28 lg:grid-cols-12 lg:gap-16"
       >
         <div className="lg:col-span-5">
           <CampStepper />
         </div>
-        <div className="border-border bg-background/55 rounded-[2rem] border p-6 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.35)] backdrop-blur-xl md:p-10 lg:col-span-7">
+        <div className="border-border bg-background/55 rounded-[1.75rem] border p-5 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.35)] backdrop-blur-xl md:p-10 lg:col-span-7">
           <CampFormProvider>
             <CampForm key={currentStep} />
           </CampFormProvider>

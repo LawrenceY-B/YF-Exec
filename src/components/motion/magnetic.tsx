@@ -3,7 +3,6 @@
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
 import { useRef } from "react";
 
-/** Pulls its child toward the pointer while hovered (fine pointers only). */
 export function Magnetic({
   children,
   strength = 0.35,

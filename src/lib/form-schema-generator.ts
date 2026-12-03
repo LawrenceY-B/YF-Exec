@@ -76,7 +76,6 @@ export default function generateZodSchema(config: CampForm | null) {
     });
   });
 
-  // Conditional fields: required only while their condition is met.
   return z.object(shape).superRefine((data, ctx) => {
     Object.entries(CONDITIONAL_FIELDS).forEach(([fieldId, condition]) => {
       if (!(fieldId in shape)) return;

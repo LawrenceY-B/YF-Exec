@@ -4,12 +4,16 @@ import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-function ThemeToggle() {
+export function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  // false during SSR and hydration, true afterwards: avoids a theme icon mismatch.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
 
   const isDark = mounted && resolvedTheme === "dark";
   return (
@@ -24,9 +28,29 @@ function ThemeToggle() {
   );
 }
 
+function useHideOnScroll() {
+  const [hidden, setHidden] = useState(false);
+  const lastY = useRef(0);
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      const delta = y - lastY.current;
+      if (Math.abs(delta) < 6) return;
+      setHidden(delta > 0 && y > 120);
+      lastY.current = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return hidden;
+}
+
 export function SiteHeader() {
+  const hidden = useHideOnScroll();
   return (
-    <header className="fixed inset-x-0 top-0 z-40 px-5 pt-5 md:px-10">
+    <header
+      className={`fixed inset-x-0 top-0 z-40 px-5 pt-5 transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] md:px-10 ${hidden ? "-translate-y-[150%]" : "translate-y-0"}`}
+    >
       <div className="flex items-center justify-between">
         <Link
           href="https://licfamily.org.gh/"
