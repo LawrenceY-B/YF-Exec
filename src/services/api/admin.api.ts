@@ -2,11 +2,15 @@ import {
   Attendee,
   AttendeeSummary,
   BuilderMeta,
+  CampDocsOverview,
   CreateFormStart,
   ExecUser,
   FormDetail,
   FormStructure,
   FormSummary,
+  RoomInput,
+  RoomPlan,
+  RoomRules,
   StructureProblem,
   TemplateSummary,
 } from "@/models/admin";
@@ -121,18 +125,47 @@ export async function getAttendees(token: string, year: number) {
   return res.data!;
 }
 
-export async function downloadAttendees(token: string, year: number) {
-  const res = await fetch(`${getApiUrl()}/camp/${year}/attendees/export`, {
-    headers: { Authorization: `Bearer ${token}` },
+async function download(token: string, path: string, filename: string, init: RequestInit = {}) {
+  const res = await fetch(`${getApiUrl()}${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${token}`, ...(init.body ? { "Content-Type": "application/json" } : {}) },
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new ApiError(body.message || `Download failed (${res.status})`, res.status);
+    throw new ApiError(
+      body.message || `Download failed (${res.status})`,
+      res.status,
+      body.responseCode,
+      body.errors ?? []
+    );
   }
   const url = URL.createObjectURL(await res.blob());
   const link = document.createElement("a");
   link.href = url;
-  link.download = `camp-${year}-registrations.xlsx`;
+  link.download = filename;
   link.click();
   URL.revokeObjectURL(url);
 }
+
+export const downloadAttendees = (token: string, year: number) =>
+  download(token, `/camp/${year}/attendees/export`, `camp-${year}-registrations.xlsx`);
+
+const DOCS = (year: number) => `/camp/${year}/docs`;
+
+export async function getDocsOverview(token: string, year: number) {
+  return (await request<CampDocsOverview>(DOCS(year), { token })).data!;
+}
+
+export async function planRooms(token: string, year: number, rooms: RoomInput[], rules: RoomRules) {
+  return (await request<RoomPlan>(`${DOCS(year)}/rooms`, { method: "POST", token, body: json({ rooms, rules }) }))
+    .data!;
+}
+
+export const downloadDoc = (token: string, year: number, doc: "health" | "attendance") =>
+  download(token, `${DOCS(year)}/${doc}?format=xlsx`, `camp-${year}-${doc}.xlsx`);
+
+export const downloadRooms = (token: string, year: number, rooms: RoomInput[], rules: RoomRules) =>
+  download(token, `${DOCS(year)}/rooms?format=xlsx`, `camp-${year}-rooms.xlsx`, {
+    method: "POST",
+    body: json({ rooms, rules }),
+  });

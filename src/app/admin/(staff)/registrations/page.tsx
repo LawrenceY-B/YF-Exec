@@ -6,10 +6,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ageBreakdown, ageOf, formatCedis, genderOf, nameOf, timeline, yes } from "@/lib/registrations";
 import { cn } from "@/lib/utils";
 import { Attendee, AttendeeSummary, FormStructure, FormSummary } from "@/models/admin";
-import { downloadAttendees, getAttendees, getForm, listForms } from "@/services/api/admin.api";
+import { downloadAttendees, downloadDoc, getAttendees, getForm, listForms } from "@/services/api/admin.api";
 import { useAdminSession } from "@/store/admin-session.store";
 import { differenceInCalendarDays, format, formatDistanceToNow, isValid, parseISO } from "date-fns";
-import { DownloadIcon, LoaderCircleIcon, RotateCcwIcon, SearchIcon } from "lucide-react";
+import { ArrowRightIcon, DownloadIcon, LoaderCircleIcon, RotateCcwIcon, SearchIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -109,13 +110,89 @@ function AnswersDialog({
   );
 }
 
+function Downloads({ token, year, total, health }: { token: string; year: number; total: number; health: number }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const run = (id: string, fn: () => Promise<void>) => async () => {
+    setBusy(id);
+    try {
+      await fn();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't download that file");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const files = [
+    {
+      id: "registrations",
+      title: "Registrations",
+      body: "Everyone and all their answers, with sheets for male, female, medical and under 18.",
+      action: () => downloadAttendees(token, year),
+    },
+    {
+      id: "health",
+      title: "Health list",
+      body: `${health} ${health === 1 ? "camper" : "campers"} with a condition or allergy, with emergency contacts.`,
+      action: () => downloadDoc(token, year, "health"),
+    },
+    {
+      id: "attendance",
+      title: "Attendance sheets",
+      body: "Tick sheets for boys and girls, one column per camp day.",
+      action: () => downloadDoc(token, year, "attendance"),
+    },
+  ];
+  const tile =
+    "border-border bg-background/55 group flex flex-col rounded-3xl border p-5 text-left backdrop-blur transition-colors hover:border-foreground/30 disabled:pointer-events-none disabled:opacity-50";
+  return (
+    <section aria-labelledby="downloads-title" className="mt-6">
+      <h2 id="downloads-title" className="sr-only">
+        Downloads
+      </h2>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {files.map((f) => (
+          <button key={f.id} type="button" onClick={run(f.id, f.action)} disabled={!total || !!busy} className={tile}>
+            <span className="flex items-center justify-between gap-3">
+              <span className="font-medium">{f.title}</span>
+              {busy === f.id ? (
+                <LoaderCircleIcon className="size-4 animate-spin" />
+              ) : (
+                <DownloadIcon className="text-muted-foreground group-hover:text-foreground size-4 transition-colors" />
+              )}
+            </span>
+            <span className="text-muted-foreground mt-1 flex-1 text-sm">{f.body}</span>
+            <span className="text-eyebrow text-muted-foreground mt-4">Excel</span>
+          </button>
+        ))}
+        <Link
+          href={`/admin/registrations/rooms?year=${year}`}
+          aria-disabled={!total}
+          className={cn(
+            tile,
+            "bg-foreground text-background hover:border-foreground",
+            !total && "pointer-events-none opacity-50"
+          )}
+        >
+          <span className="flex items-center justify-between gap-3">
+            <span className="font-medium">Room allocation</span>
+            <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
+          </span>
+          <span className="mt-1 flex-1 text-sm opacity-70">
+            Enter your rooms and get a draft plan to print or download.
+          </span>
+          <span className="text-eyebrow mt-4 opacity-70">Plan rooms</span>
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 function YearView({ year, data, token }: { year: number; data: YearData; token: string }) {
   const { summary: s, attendees } = data;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<(typeof FILTERS)[number]["id"]>("all");
   const [open, setOpen] = useState<Attendee | null>(null);
   const [schema, setSchema] = useState<FormStructure | null>(null);
-  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -149,17 +226,6 @@ function YearView({ year, data, token }: { year: number; data: YearData; token: 
       .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
   }, [attendees, query, filter]);
 
-  const download = async () => {
-    setDownloading(true);
-    try {
-      await downloadAttendees(token, year);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't download the spreadsheet");
-    } finally {
-      setDownloading(false);
-    }
-  };
-
   return (
     <>
       <div className="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-5">
@@ -181,6 +247,8 @@ function YearView({ year, data, token }: { year: number; data: YearData; token: 
           sub={s.supportRequested ? `${formatCedis(s.supportRequested)} requested` : "No amounts given"}
         />
       </div>
+
+      <Downloads token={token} year={year} total={s.total} health={medical} />
 
       <div className={cn(cardClass, "mt-6 grid gap-10 p-6 md:p-8 lg:grid-cols-2")}>
         <div className="lg:col-span-2">
@@ -233,19 +301,6 @@ function YearView({ year, data, token }: { year: number; data: YearData; token: 
                 className="w-full bg-transparent text-sm outline-none"
               />
             </label>
-            <button
-              type="button"
-              onClick={download}
-              disabled={downloading || !s.total}
-              className={cn(secondaryButton, "h-10")}
-            >
-              {downloading ? (
-                <LoaderCircleIcon className="size-3.5 animate-spin" />
-              ) : (
-                <DownloadIcon className="size-3.5" />
-              )}
-              Excel
-            </button>
           </div>
         </div>
         <div role="radiogroup" aria-label="Filter" className="mt-4 flex flex-wrap gap-2">

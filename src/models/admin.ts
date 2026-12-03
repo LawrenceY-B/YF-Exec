@@ -128,3 +128,41 @@ export interface AttendeeSummary {
   joinedWhatsApp: number;
   availability: { option: string; count: number }[];
 }
+
+export interface CampDocsOverview {
+  registrations: { total: number; male: number; female: number; notStated: number };
+  health: { people: number; conditions: number; allergies: number };
+  days: { key: string; label: string }[];
+  daysSource: "event" | "availability" | "none";
+  eventStartsOn: string | null;
+  eventEndsOn: string | null;
+  roomRules: RoomRules;
+  roomLimits: { maxRooms: number; minCapacity: number; maxCapacity: number };
+}
+
+export interface RoomRules {
+  minOlderPerRoom: number;
+  olderThanAge: number;
+}
+
+export interface RoomInput {
+  name: string;
+  capacity: number;
+  gender: "Male" | "Female";
+}
+
+export interface RoomPlan {
+  title: string;
+  rules: RoomRules;
+  summary: Record<string, { people: number; beds: number; rooms: number }>;
+  rooms: {
+    name: string;
+    gender: "Male" | "Female";
+    capacity: number;
+    occupants: { name: string; age: number | null; phone: string; older: boolean }[];
+    free: number;
+    meetsRules: boolean;
+  }[];
+  unplaced: { name: string; gender: string; age: number | null; phone: string; reason: string }[];
+  warnings: string[];
+}
