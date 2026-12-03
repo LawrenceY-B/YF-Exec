@@ -1,0 +1,44 @@
+"use client";
+
+import { MoonIcon, SunIcon } from "lucide-react";
+import { useTheme } from "next-themes";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+function ThemeToggle() {
+  const { resolvedTheme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  const isDark = mounted && resolvedTheme === "dark";
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      className="border-border bg-background/40 hover:bg-foreground hover:text-background focus-visible:ring-ring grid size-10 place-items-center rounded-full border backdrop-blur-md transition-colors duration-300 focus-visible:ring-2 focus-visible:outline-none"
+    >
+      {mounted ? isDark ? <SunIcon className="size-4" /> : <MoonIcon className="size-4" /> : null}
+    </button>
+  );
+}
+
+export function SiteHeader() {
+  return (
+    <header className="fixed inset-x-0 top-0 z-40 px-5 pt-5 md:px-10">
+      <div className="flex items-center justify-between">
+        <Link
+          href="https://licfamily.org.gh/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="border-border bg-background/40 flex items-center gap-3 rounded-full border py-1.5 pr-4 pl-1.5 backdrop-blur-md"
+        >
+          <Image src="/images/logo.png" alt="Legon Interdenominational Church" width={32} height={32} />
+          <span className="text-eyebrow">LIC Youth Fellowship</span>
+        </Link>
+        <ThemeToggle />
+      </div>
+    </header>
+  );
+}

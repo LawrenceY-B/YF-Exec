@@ -47,7 +47,11 @@ PhoneInput.displayName = "PhoneInput";
 
 const InputComponent = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
   ({ className, ...props }, ref) => (
-    <Input className={cn("rounded-s-none rounded-e-lg", className)} {...props} ref={ref} />
+    <Input
+      className={cn("bg-card/60 h-14 rounded-s-none rounded-e-2xl px-4 text-base shadow-none md:text-base", className)}
+      {...props}
+      ref={ref}
+    />
   )
 );
 InputComponent.displayName = "InputComponent";
@@ -79,7 +83,7 @@ const CountrySelect = ({ disabled, value: selectedCountry, options: countryList,
         <Button
           type="button"
           variant="outline"
-          className="flex gap-1 rounded-s-lg rounded-e-none border-r-0 px-3 focus:z-10"
+          className="bg-card/60 hover:bg-card flex h-14 gap-1 rounded-s-2xl rounded-e-none border-r-0 px-4 shadow-none focus:z-10"
           disabled={disabled}
         >
           <FlagComponent country={selectedCountry} countryName={selectedCountry} />

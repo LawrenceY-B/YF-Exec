@@ -1,92 +1,106 @@
 "use client";
 
 import CampStepper from "@/components/camp-stepper";
-import { ErrorDialog } from "@/components/dialogs/error-dialog";
-import { Separator } from "@/components/ui/separator";
+import { Marquee } from "@/components/motion/marquee";
 import { CampFormProvider } from "@/services/context/camp-form.context";
 import { useCampStepperStore } from "@/store/camp-stepper.store";
 import { useCampStore } from "@/store/camp.store";
-
-import Image from "next/image";
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useLenis } from "lenis/react";
+import { RotateCcwIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 import CampForm from "./CampForm";
+import CampHero from "./CampHero";
+
+function Loader() {
+  return (
+    <div role="status" className="fixed inset-0 z-50 grid place-items-center">
+      <div className="flex flex-col items-center gap-5">
+        <span className="font-display text-4xl italic">Preparing your form</span>
+        <span className="bg-border relative h-px w-48 overflow-hidden">
+          <span className="bg-ember absolute inset-y-0 left-0 w-1/3 animate-[loader_1.4s_cubic-bezier(0.65,0,0.35,1)_infinite]" />
+        </span>
+      </div>
+      <style>{`@keyframes loader{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}`}</style>
+    </div>
+  );
+}
+
+function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <section className="flex min-h-svh flex-col items-start justify-center px-5 md:px-10">
+      <p className="text-eyebrow text-muted-foreground">Something went wrong</p>
+      <h1 className="font-display mt-4 max-w-3xl text-5xl leading-[1.02] md:text-7xl">
+        We couldn’t load the registration form.
+      </h1>
+      <p className="text-muted-foreground mt-4 max-w-prose">
+        {message}. Please try again, or contact the Youth Fellowship executives if this keeps happening.
+      </p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="bg-foreground text-background focus-visible:ring-ember/40 mt-8 inline-flex h-12 items-center gap-2 rounded-full px-6 font-medium focus-visible:ring-4 focus-visible:outline-none"
+      >
+        <RotateCcwIcon className="size-4" />
+        Try again
+      </button>
+    </section>
+  );
+}
 
 export default function CampRegistrationContent() {
   const { campQuestionData, loading, error, fetchCampQuestions } = useCampStore();
-  const { currentSection, setCurrentSection } = useCampStepperStore();
-
-  const [open, setOpen] = useState(false);
+  const currentStep = useCampStepperStore((s) => s.currentStep);
+  const lenis = useLenis();
+  const previousStep = useRef(currentStep);
 
   useEffect(() => {
     fetchCampQuestions();
   }, [fetchCampQuestions]);
 
+  // Bring the top of the form into view whenever the step changes.
   useEffect(() => {
-    if (campQuestionData && !currentSection) {
-      setCurrentSection();
-    }
-  }, [campQuestionData, currentSection, setCurrentSection]);
+    if (previousStep.current === currentStep) return;
+    previousStep.current = currentStep;
+    if (lenis) lenis.scrollTo("#register", { offset: -24, duration: 1.1 });
+    else document.getElementById("register")?.scrollIntoView({ behavior: "smooth" });
+  }, [currentStep, lenis]);
 
-  useEffect(() => {
-    if (error || !campQuestionData) {
-      setOpen(true);
-    }
-  }, [error, campQuestionData]);
-
-  if (loading) {
-    return <div className="flex h-screen items-center justify-center">Loading...</div>;
-  }
+  if (loading && !campQuestionData) return <Loader />;
 
   if (error || !campQuestionData) {
-    return (
-      <ErrorDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={error || "Failed to load camp registration form"}
-        description="Please try again later or contact support if the issue persists."
-        onRetry={fetchCampQuestions}
-        retryText="Try Again"
-        cancelText="Cancel"
-      />
-    );
+    return <ErrorState message={error || "The form is unavailable right now"} onRetry={fetchCampQuestions} />;
   }
 
   return (
     <>
-      <nav className="mb-4 flex items-center justify-center gap-2">
-        <Link href="https://licfamily.org.gh/" target="_blank">
-          <Image
-            className="mx-auto mt-2"
-            src="/images/logo.png"
-            alt="Legon Interdenominational Church Logo"
-            width={60}
-            height={60}
-          />
-        </Link>
-        <span className="flex flex-col items-start">
-          <h1 className="text-sm font-bold sm:text-lg md:text-xl">LIC Youth Fellowship</h1>
-        </span>
-      </nav>
+      <CampHero
+        year={campQuestionData.year}
+        title={campQuestionData.formTitle}
+        description={campQuestionData.description}
+        sectionCount={campQuestionData.sections.length}
+      />
 
-      <main className="no-scrollbar flex w-full flex-col gap-4 overflow-x-hidden rounded-2xl bg-[var(--background)] p-3.5 shadow-md sm:grid sm:grid-cols-[40%_1fr] sm:p-4 lg:grid-cols-[30%_1fr]">
-        <CampStepper />
-        <section>
-          <h1 className="text-xl font-bold">{campQuestionData?.formTitle}</h1>
-          <p className="">{campQuestionData?.description}</p>
-          <Separator className="my-4" />
-          {currentSection ? (
-            <CampFormProvider>
-              <h2 className="mb-2 text-lg font-semibold">{currentSection.title}</h2>
-              <p className="mb-4">{currentSection.description}</p>
-              <Separator className="my-4" />
-              <CampForm />
-            </CampFormProvider>
-          ) : (
-            <div>Select a section to begin the registration process.</div>
-          )}
-        </section>
-      </main>
+      <Marquee items={["Register now", `Camp ${campQuestionData.year}`, "LIC Youth Fellowship", "Come as you are"]} />
+
+      <section
+        id="register"
+        aria-label="Registration form"
+        className="grid gap-12 px-5 py-20 md:px-10 md:py-28 lg:grid-cols-12 lg:gap-16"
+      >
+        <div className="lg:col-span-5">
+          <CampStepper />
+        </div>
+        <div className="border-border bg-background/55 rounded-[2rem] border p-6 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.35)] backdrop-blur-xl md:p-10 lg:col-span-7">
+          <CampFormProvider>
+            <CampForm key={currentStep} />
+          </CampFormProvider>
+        </div>
+      </section>
+
+      <footer className="text-eyebrow text-muted-foreground flex flex-col justify-between gap-2 px-5 pb-8 md:flex-row md:px-10">
+        <span>Legon Interdenominational Church — Youth Fellowship</span>
+        <span>© {new Date().getFullYear()}</span>
+      </footer>
     </>
   );
 }

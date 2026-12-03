@@ -1,13 +1,15 @@
 import { Details, ICampRegistration } from "@/models/camp-form";
+import { useCampStepperStore } from "@/store/camp-stepper.store";
 import { useCampStore } from "@/store/camp.store";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 
 type CampFormContextType = {
   campFormData: Partial<Details> | null;
   setCampFormData: (data: Partial<Details> | null) => void;
   updateFormData: (updates: Partial<Details>) => void;
-  submitForm: () => Promise<void>;
+  /** Submits everything collected so far, merged with the final step's values. */
+  submitForm: (finalStepData?: Partial<Details>) => Promise<void>;
   isSubmitting: boolean;
   hasUnsavedChanges: boolean;
   resetForm: () => void;
@@ -22,27 +24,28 @@ export const CampFormProvider = ({ children }: { children: React.ReactNode }) =>
 
   const router = useRouter();
   const { submitCampRegistration, resetSubmissionData, campQuestionData, campYear } = useCampStore();
+  const resetStepper = useCampStepperStore((s) => s.resetStepper);
 
-  const updateFormData = (updates: Partial<Details>) => {
-    setCampFormData((prev: Partial<Details> | null) => {
-      if (!prev) return updates;
-      const updated = { ...prev, ...updates };
-      console.table(updated);
-      setHasUnsavedChanges(true);
-      return updated;
-    });
-  };
+  const updateFormData = useCallback((updates: Partial<Details>) => {
+    setCampFormData((prev) => ({ ...(prev ?? {}), ...updates }));
+    setHasUnsavedChanges(true);
+  }, []);
 
-  const submitForm = async () => {
+  const resetForm = useCallback(() => {
+    resetSubmissionData();
+    setCampFormData(null);
+    setHasUnsavedChanges(false);
+  }, [resetSubmissionData]);
+
+  const submitForm = async (finalStepData?: Partial<Details>) => {
+    const details = { ...(campFormData ?? {}), ...(finalStepData ?? {}) } as Details;
     const data: ICampRegistration = {
       formId: campQuestionData?.formId || "",
       year: campYear || 0,
-      details: {
-        ...(campFormData as Details),
-      },
+      details,
     };
 
-    if (!data || !isCompleteRegistration(data)) {
+    if (!data.formId || !data.year) {
       throw new Error("Form data is incomplete");
     }
 
@@ -51,21 +54,12 @@ export const CampFormProvider = ({ children }: { children: React.ReactNode }) =>
       await submitCampRegistration(data);
       setHasUnsavedChanges(false);
       router.push("/success");
-    } catch (error) {
-      throw error;
+      // Start the next registration from a clean slate.
+      resetStepper();
+      setCampFormData(null);
     } finally {
       setIsSubmitting(false);
     }
-  };
-
-  const isCompleteRegistration = (data: Partial<ICampRegistration>): data is ICampRegistration => {
-    return !!(data.formId && data.year && data.details);
-  };
-
-  const resetForm = () => {
-    resetSubmissionData();
-    setCampFormData(null);
-    setHasUnsavedChanges(false);
   };
 
   return (
@@ -88,7 +82,7 @@ export const CampFormProvider = ({ children }: { children: React.ReactNode }) =>
 export const useCampContext = () => {
   const context = useContext(CampFormContext);
   if (context === undefined) {
-    throw new Error("useCampForm must be used within a CampFormProvider");
+    throw new Error("useCampContext must be used within a CampFormProvider");
   }
   return context;
 };

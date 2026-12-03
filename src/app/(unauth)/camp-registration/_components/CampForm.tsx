@@ -1,27 +1,36 @@
 "use client";
 import { PhoneInput } from "@/components/form/phone-input";
-import { Button } from "@/components/ui/button";
+import { Magnetic } from "@/components/motion/magnetic";
 import { Calendar } from "@/components/ui/calendar";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { isConditionalField, isFieldActive } from "@/lib/conditional-fields";
 import generateZodSchema from "@/lib/form-schema-generator";
+import { EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { CELL_GROUP, Details, Field } from "@/models/camp-form";
+import { Details, Field } from "@/models/camp-form";
 import { useCampContext } from "@/services/context/camp-form.context";
 import { useCampStepperStore } from "@/store/camp-stepper.store";
 import { useCampStore } from "@/store/camp.store";
 import { zodResolver } from "@hookform/resolvers/zod";
+import * as CheckboxPrimitive from "@radix-ui/react-checkbox";
+import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
 import { format } from "date-fns";
-import { CalendarIcon } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  CalendarIcon,
+  CheckIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
+import { useEffect, useMemo, useRef } from "react";
+import { ControllerRenderProps, Resolver, useForm, useWatch } from "react-hook-form";
 
-//calculate age from date of birth
+type Values = Record<string, unknown>;
+
 export const calculateAge = (dateOfBirth: Date): number => {
   const today = new Date();
   let age = today.getFullYear() - dateOfBirth.getFullYear();
@@ -32,478 +41,374 @@ export const calculateAge = (dateOfBirth: Date): number => {
   return age;
 };
 
+const fieldControlClass =
+  "bg-card/60 h-14 rounded-2xl px-5 text-base shadow-none transition-[border-color,background-color,box-shadow] duration-300 hover:bg-card focus-visible:bg-card focus-visible:border-ember focus-visible:ring-ember/20 focus-visible:ring-4 md:text-base";
+
+const chipClass = cn(
+  "border-border bg-card/50 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border px-5 py-2.5 text-sm",
+  "transition-[background-color,color,border-color,transform] duration-300 ease-[cubic-bezier(0.19,1,0.22,1)]",
+  "hover:border-foreground/40 active:scale-[0.97]",
+  "focus-visible:ring-ember/30 focus-visible:ring-4 focus-visible:outline-none",
+  "data-[state=checked]:bg-foreground data-[state=checked]:text-background data-[state=checked]:border-foreground"
+);
+
+const toDefaultValue = (field: Field, existing: unknown): string | string[] => {
+  if (field.type === "multiselect" || field.type === "checkbox") {
+    return Array.isArray(existing) ? existing : [];
+  }
+  if (typeof existing === "string") return existing;
+  if (typeof existing === "number") return String(existing);
+  return "";
+};
+
+function FieldShell({
+  index,
+  field,
+  required,
+  children,
+  hint,
+}: {
+  index: number;
+  field: Field;
+  required: boolean;
+  children: React.ReactNode;
+  hint?: string;
+}) {
+  return (
+    <FormItem data-field className="gap-3">
+      <div className="flex items-baseline gap-3">
+        <span className="text-eyebrow text-muted-foreground tabular-nums">{String(index).padStart(2, "0")}</span>
+        <FormLabel className="text-base leading-snug font-medium md:text-lg">
+          {field.label}
+          {required ? (
+            <span className="text-ember ml-0.5" aria-hidden>
+              *
+            </span>
+          ) : null}
+        </FormLabel>
+      </div>
+      {children}
+      {field.description ? <FormDescription>{field.description}</FormDescription> : null}
+      {hint ? <FormDescription className="text-xs">{hint}</FormDescription> : null}
+      {field.link ? (
+        <a
+          href={field.link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-ember group inline-flex w-fit items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
+        >
+          Open link
+          <ArrowUpRightIcon className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </a>
+      ) : null}
+      <FormMessage />
+    </FormItem>
+  );
+}
+
 export default function CampForm() {
   const { campQuestionData } = useCampStore();
-  const { updateFormData, submitForm, campFormData } = useCampContext();
-  const { currentStep, totalSteps, nextStep } = useCampStepperStore();
+  const { updateFormData, submitForm, campFormData, isSubmitting } = useCampContext();
+  const { currentStep, totalSteps, nextStep, prevStep } = useCampStepperStore();
+  const root = useRef<HTMLFormElement>(null);
+  const submittedRef = useRef(false);
 
-  type FormData = z.infer<ReturnType<typeof generateZodSchema>>;
+  const currentSection = campQuestionData?.sections?.[currentStep];
+  const isLastStep = currentStep >= totalSteps - 1;
 
-  const schema = useMemo(() => {
-    if (!campQuestionData?.sections?.[currentStep]) {
-      return generateZodSchema(campQuestionData);
-    }
-
-    const currentSectionData = {
-      ...campQuestionData,
-      sections: [campQuestionData.sections[currentStep]],
-    };
-
-    return generateZodSchema(currentSectionData);
-  }, [campQuestionData, currentStep]);
-
-  const defaultValues = useMemo(() => {
-    if (!campQuestionData?.sections?.[currentStep]) {
-      return { timestamp: new Date().toISOString() };
-    }
-
-    const defaults: Record<string, string | string[]> = {
-      timestamp: new Date().toISOString(),
-    };
-
-    const currentSection = campQuestionData.sections[currentStep];
-    currentSection.fields?.forEach((field) => {
-      if (field.id === "timestamp") return;
-      const existingValue = campFormData?.[field.id as keyof Details];
-
-      if (field.type === "multiselect" || field.type === "checkbox") {
-        defaults[field.id] = existingValue && Array.isArray(existingValue) ? existingValue : [];
-      } else {
-        defaults[field.id] = existingValue && typeof existingValue === "string" ? existingValue : "";
-      }
-    });
-
-    return defaults;
-  }, [campQuestionData, currentStep, campFormData]);
-
-  const form = useForm<FormData>({
-    resolver: zodResolver(schema),
-    defaultValues,
-  });
-  useEffect(() => {
-    form.reset(defaultValues);
-  }, [defaultValues, form]);
-
-  const dobField = form.watch("dob");
-  const allergiesField = form.watch("allergies");
-  const conditionsField = form.watch("conditions");
-  const cellGroupField = form.watch("cellGroup");
-  const homeChurchField = form.watch("homeChurch");
-
-  const [hideAllergyDetails, setHideAllergyDetails] = useState(true);
-  const [hideConditionDetails, setHideConditionDetails] = useState(true);
-  const [hideCellGroupDetails, setHideCellGroupDetails] = useState<Record<CELL_GROUP, boolean> | null>(null);
-  const [hideOtherChurchDetails, setHideOtherChurchDetails] = useState(true);
-
-  useEffect(() => {
-    if (dobField && typeof dobField === "string" && dobField.trim() !== "") {
-      try {
-        const age = calculateAge(new Date(dobField));
-        const currentAge = form.getValues("age");
-        if (currentAge !== age.toString()) {
-          form.setValue("age", age.toString());
-        }
-      } catch (error) {
-        console.error("Error calculating age:", error);
-      }
-    }
-    if (allergiesField === "Yes") {
-      setHideAllergyDetails(false);
-    } else {
-      setHideAllergyDetails(true);
-      form.setValue("allergyDetails", "");
-    }
-
-    if (conditionsField === "Yes") {
-      setHideConditionDetails(false);
-    } else {
-      setHideConditionDetails(true);
-      form.setValue("conditionDetails", "");
-    }
-
-    if (homeChurchField === "Other") {
-      setHideOtherChurchDetails(false);
-    } else {
-      setHideOtherChurchDetails(true);
-      form.setValue("otherChurch", "");
-    }
-    const cellGroupFieldMapping = {
-      [CELL_GROUP.BIBLE_STUDY]: "bibleStudyGroupName",
-      [CELL_GROUP.CARE_CELL]: "careCellGroupName",
-      [CELL_GROUP.AREA_FELLOWSHIP]: "areaFellowshipName",
-    } as const;
-
-    const hasSelectedCellGroups = cellGroupField && Array.isArray(cellGroupField) && cellGroupField.length > 0;
-
-    const newHideState: Record<CELL_GROUP, boolean> = {
-      [CELL_GROUP.BIBLE_STUDY]: !hasSelectedCellGroups || !cellGroupField.includes(CELL_GROUP.BIBLE_STUDY),
-      [CELL_GROUP.CARE_CELL]: !hasSelectedCellGroups || !cellGroupField.includes(CELL_GROUP.CARE_CELL),
-      [CELL_GROUP.AREA_FELLOWSHIP]: !hasSelectedCellGroups || !cellGroupField.includes(CELL_GROUP.AREA_FELLOWSHIP),
-    };
-
-    setHideCellGroupDetails(newHideState);
-
-    Object.entries(cellGroupFieldMapping).forEach(([group, fieldKey]) => {
-      if (newHideState[group as CELL_GROUP]) {
-        form.setValue(fieldKey, "");
-      }
-    });
-  }, [dobField, allergiesField, conditionsField, cellGroupField, homeChurchField, form]);
-
-  const renderField = useCallback(
-    (field: Field) => {
-      const fieldName = field.id;
-      const isFieldRequired = field.required;
-
-      if (fieldName === "timestamp") {
-        return null;
-      }
-
-      switch (field.type) {
-        case "text":
-        case "email":
-          const shouldHideTextField =
-            (fieldName === "allergyDetails" && hideAllergyDetails) ||
-            (fieldName === "conditionDetails" && hideConditionDetails) ||
-            (fieldName === "otherChurch" && hideOtherChurchDetails) ||
-            (fieldName === "bibleStudyGroupName" && hideCellGroupDetails?.[CELL_GROUP.BIBLE_STUDY]) ||
-            (fieldName === "careCellGroupName" && hideCellGroupDetails?.[CELL_GROUP.CARE_CELL]) ||
-            (fieldName === "areaFellowshipName" && hideCellGroupDetails?.[CELL_GROUP.AREA_FELLOWSHIP]);
-
-          if (shouldHideTextField) {
-            return null;
-          }
-
-          const isTextFieldRequired =
-            fieldName === "allergyDetails" ||
-            fieldName === "conditionDetails" ||
-            fieldName === "otherChurch" ||
-            fieldName === "bibleStudyGroupName" ||
-            fieldName === "careCellGroupName" ||
-            fieldName === "areaFellowshipName";
-
-          return (
-            <FormField
-              key={fieldName}
-              control={form.control}
-              name={fieldName}
-              render={({ field: formField }) => (
-                <FormItem className="flex flex-col items-start">
-                  <FormLabel className="text-left" htmlFor={`input-${fieldName}`}>
-                    {field.label}
-                    {isTextFieldRequired || isFieldRequired ? <span className="text-red-500">*</span> : null}
-                  </FormLabel>
-                  <FormControl className="w-full">
-                    <Input
-                      id={`input-${fieldName}`}
-                      type={field.type}
-                      placeholder={field.description || `Enter ${field.label.toLowerCase()}`}
-                      {...formField}
-                      value={(formField.value as string) || ""}
-                    />
-                  </FormControl>
-                  {field.description && <FormDescription className="text-left">{field.description}</FormDescription>}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          );
-
-        case "tel":
-          return (
-            <FormField
-              key={fieldName}
-              control={form.control}
-              name={fieldName}
-              render={({ field: formField }) => (
-                <FormItem className="flex flex-col items-start">
-                  <FormLabel className="text-left" htmlFor={`tel-${fieldName}`}>
-                    {field.label}
-                    {isFieldRequired ? <span className="text-red-500">*</span> : null}
-                  </FormLabel>
-                  <FormControl className="w-full">
-                    <PhoneInput
-                      id={`tel-${fieldName}`}
-                      placeholder={field.description || "Enter phone number"}
-                      value={(formField.value as string) || ""}
-                      onChange={formField.onChange}
-                      onBlur={formField.onBlur}
-                      name={formField.name}
-                    />
-                  </FormControl>
-                  {field.description && <FormDescription className="text-left">{field.description}</FormDescription>}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          );
-
-        case "textarea":
-          return (
-            <FormField
-              key={fieldName}
-              control={form.control}
-              name={fieldName}
-              render={({ field: formField }) => (
-                <FormItem className="flex flex-col items-start">
-                  <FormLabel className="text-left" htmlFor={`textarea-${fieldName}`}>
-                    {field.label}
-                    {isFieldRequired ? <span className="text-red-500">*</span> : null}
-                  </FormLabel>
-                  <FormControl className="w-full">
-                    <Textarea
-                      id={`textarea-${fieldName}`}
-                      placeholder={field.description || `Enter ${field.label.toLowerCase()}`}
-                      {...formField}
-                      value={(formField.value as string) || ""}
-                    />
-                  </FormControl>
-                  {field.description && <FormDescription className="text-left">{field.description}</FormDescription>}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          );
-
-        case "number":
-          const isAgeField = fieldName === "age";
-          const hasDobInSection = campQuestionData?.sections?.some((section) =>
-            section.fields.some((f) => f.id === "dob")
-          );
-          const isCalculatedAge = isAgeField && hasDobInSection;
-
-          return (
-            <FormField
-              key={fieldName}
-              control={form.control}
-              name={fieldName}
-              render={({ field: formField }) => (
-                <FormItem className="flex flex-col items-start">
-                  <FormLabel className="text-left" htmlFor={`number-${fieldName}`}>
-                    {field.label}
-                    {isFieldRequired ? <span className="text-red-500">*</span> : null}
-                  </FormLabel>
-                  <FormControl className="w-full">
-                    <Input
-                      type="number"
-                      id={`number-${fieldName}`}
-                      placeholder={field.description || `Enter ${field.label.toLowerCase()}`}
-                      {...formField}
-                      value={(formField.value as string) || ""}
-                      readOnly={isCalculatedAge}
-                      className={cn(isCalculatedAge && "bg-muted cursor-not-allowed")}
-                    />
-                  </FormControl>
-                  {field.description && <FormDescription className="text-left">{field.description}</FormDescription>}
-                  {isCalculatedAge && (
-                    <FormDescription className="text-left text-xs">
-                      This field is automatically calculated from your date of birth
-                    </FormDescription>
-                  )}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          );
-
-        case "date":
-          return (
-            <FormField
-              key={fieldName}
-              control={form.control}
-              name={fieldName}
-              render={({ field: formField }) => (
-                <FormItem className="flex flex-col items-start">
-                  <FormLabel className="text-left">
-                    {field.label}
-                    {isFieldRequired ? <span className="text-red-500">*</span> : null}
-                  </FormLabel>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <FormControl>
-                        <Button
-                          variant="outline"
-                          className={cn(
-                            "w-full pl-3 text-left font-normal",
-                            !formField.value && "text-muted-foreground"
-                          )}
-                        >
-                          {formField.value ? (
-                            format(new Date(formField.value as string), "PPP")
-                          ) : (
-                            <span>Pick a date</span>
-                          )}
-                          <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                        </Button>
-                      </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={formField.value ? new Date(formField.value as string) : undefined}
-                        onSelect={(date) => formField.onChange(date?.toISOString())}
-                        disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
-                        captionLayout="dropdown"
-                      />
-                    </PopoverContent>
-                  </Popover>
-                  {field.description && <FormDescription className="text-left">{field.description}</FormDescription>}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          );
-
-        case "radio":
-          return (
-            <FormField
-              key={fieldName}
-              control={form.control}
-              name={fieldName}
-              render={({ field: formField }) => (
-                <FormItem className="space-y-3">
-                  <FormLabel className="text-left">
-                    {field.label} {isFieldRequired ? <span className="text-red-500">*</span> : null}
-                  </FormLabel>
-                  <FormControl>
-                    <RadioGroup
-                      onValueChange={formField.onChange}
-                      value={(formField.value as string) || ""}
-                      className="flex flex-col space-y-1"
-                    >
-                      {field.options?.map((option) => (
-                        <div key={option} className="flex items-center space-x-2">
-                          <RadioGroupItem value={option} id={`${fieldName}-${option}`} />
-                          <label
-                            htmlFor={`${fieldName}-${option}`}
-                            className="text gren-500 cursor-pointer text-sm font-normal"
-                          >
-                            {option}
-                          </label>
-                        </div>
-                      ))}
-                    </RadioGroup>
-                  </FormControl>
-                  {field.description && <FormDescription className="text-left">{field.description}</FormDescription>}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          );
-
-        case "checkbox":
-        case "multiselect":
-          return (
-            <FormField
-              key={fieldName}
-              control={form.control}
-              name={fieldName}
-              render={({ field: formField }) => (
-                <FormItem className="space-y-3">
-                  <FormLabel className="text-left">
-                    {field.label} {isFieldRequired ? <span className="text-red-500">*</span> : null}
-                  </FormLabel>
-                  <FormControl>
-                    <div className="flex flex-col space-y-2">
-                      {field.options?.map((option) => (
-                        <div key={option} className="flex items-center space-x-2">
-                          <Checkbox
-                            checked={(formField.value as string[])?.includes(option) || false}
-                            id={`multiselect-${fieldName}-${option}`}
-                            onCheckedChange={(checked) => {
-                              const currentValues = (formField.value as string[]) || [];
-                              return checked
-                                ? formField.onChange([...currentValues, option])
-                                : formField.onChange(currentValues.filter((value: string) => value !== option));
-                            }}
-                          />
-                          <FormLabel className="text-sm font-normal" htmlFor={`multiselect-${fieldName}-${option}`}>
-                            {option}
-                          </FormLabel>
-                        </div>
-                      ))}
-                    </div>
-                  </FormControl>
-                  {field.description && <FormDescription className="text-left">{field.description}</FormDescription>}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          );
-        default:
-          return (
-            <FormField
-              key={fieldName}
-              control={form.control}
-              name={fieldName}
-              render={({ field: formField }) => (
-                <FormItem className="flex flex-col items-start">
-                  <FormLabel className="text-left">
-                    {field.label} {isFieldRequired ? <span className="text-red-500">*</span> : null}
-                  </FormLabel>
-                  <FormControl className="w-full">
-                    <Input
-                      placeholder={field.description || `Enter ${field.label.toLowerCase()}`}
-                      {...formField}
-                      value={(formField.value as string) || ""}
-                    />
-                  </FormControl>
-                  {field.description && <FormDescription className="text-left">{field.description}</FormDescription>}
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          );
-      }
-    },
-    [
-      form.control,
-      campQuestionData?.sections,
-      hideAllergyDetails,
-      hideConditionDetails,
-      hideOtherChurchDetails,
-      hideCellGroupDetails,
-    ]
+  const schema = useMemo(
+    () =>
+      generateZodSchema(
+        campQuestionData && currentSection ? { ...campQuestionData, sections: [currentSection] } : campQuestionData
+      ),
+    [campQuestionData, currentSection]
   );
 
-  if (!campQuestionData) {
-    return <div>No form data available</div>;
-  }
-  const currentSection = campQuestionData.sections[currentStep];
+  // This component is keyed by step, so defaults are computed once per step.
+  const defaultValues = useMemo(() => {
+    const defaults: Record<string, string | string[]> = { timestamp: new Date().toISOString() };
+    currentSection?.fields.forEach((field) => {
+      if (field.id === "timestamp") return;
+      defaults[field.id] = toDefaultValue(field, campFormData?.[field.id as keyof Details]);
+    });
+    return defaults;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSection]);
 
-  if (!currentSection) {
-    return <div>Invalid step</div>;
+  const form = useForm<Values>({
+    resolver: zodResolver(schema) as unknown as Resolver<Values>,
+    defaultValues,
+  });
+
+  const values = useWatch({ control: form.control }) as Values;
+  const hasDob = useMemo(
+    () => campQuestionData?.sections.some((s) => s.fields.some((f) => f.id === "dob")) ?? false,
+    [campQuestionData]
+  );
+
+  // Derived values: age from DOB, and clearing conditional fields that no longer apply.
+  useEffect(() => {
+    const dob = values.dob;
+    if (typeof dob === "string" && dob.trim() !== "" && !isNaN(Date.parse(dob))) {
+      const age = String(calculateAge(new Date(dob)));
+      if (form.getValues("age") !== age) form.setValue("age", age, { shouldValidate: form.formState.isSubmitted });
+    }
+    currentSection?.fields.forEach((field) => {
+      if (isConditionalField(field.id) && !isFieldActive(field.id, values)) {
+        const current = form.getValues(field.id);
+        const empty = Array.isArray(current) ? current.length === 0 : !current;
+        if (!empty) form.setValue(field.id, Array.isArray(current) ? [] : "");
+        if (form.getFieldState(field.id).error) form.clearErrors(field.id);
+      }
+    });
+  }, [values, currentSection, form]);
+
+  // Keep a draft of this step when leaving it without submitting (Back, or clicking an earlier step).
+  useEffect(() => {
+    return () => {
+      if (!submittedRef.current) updateFormData(form.getValues() as Partial<Details>);
+    };
+  }, [form, updateFormData]);
+
+  useGSAP(
+    () => {
+      if (prefersReducedMotion()) return;
+      gsap.from("[data-field], [data-actions]", {
+        y: 36,
+        autoAlpha: 0,
+        duration: 1,
+        stagger: 0.06,
+        ease: EASE_OUT,
+        clearProps: "transform,opacity,visibility",
+      });
+    },
+    { scope: root }
+  );
+
+  if (!campQuestionData || !currentSection) {
+    return <p className="text-muted-foreground">This section is unavailable.</p>;
   }
 
-  const onSubmit = (data: FormData) => {
-    if (currentStep < totalSteps - 1) {
-      updateFormData(data as Partial<Details>);
+  const onSubmit = async (data: Values) => {
+    submittedRef.current = true;
+    const stepData = data as Partial<Details>;
+    if (!isLastStep) {
+      updateFormData(stepData);
       nextStep();
-    } else {
-      submitForm();
+      return;
+    }
+    try {
+      await submitForm(stepData);
+    } catch {
+      // The store already shows a toast; stay on the form so the user can retry.
+      submittedRef.current = false;
+    }
+  };
+
+  const goBack = () => prevStep();
+
+  const visibleFields = currentSection.fields.filter(
+    (field) => field.id !== "timestamp" && isFieldActive(field.id, values)
+  );
+
+  const renderControl = (field: Field, f: ControllerRenderProps<Values, string>) => {
+    const name = field.id;
+
+    switch (field.type) {
+      case "tel":
+        return (
+          <FormControl>
+            <PhoneInput
+              placeholder="Enter phone number"
+              value={(f.value as string) || ""}
+              onChange={f.onChange}
+              onBlur={f.onBlur}
+              name={f.name}
+            />
+          </FormControl>
+        );
+
+      case "textarea":
+        return (
+          <FormControl>
+            <Textarea
+              placeholder="Type your answer…"
+              {...f}
+              value={(f.value as string) || ""}
+              data-lenis-prevent
+              className={cn(fieldControlClass, "min-h-32 py-4")}
+            />
+          </FormControl>
+        );
+
+      case "number": {
+        const isCalculatedAge = name === "age" && hasDob;
+        return (
+          <FormControl>
+            <Input
+              type="number"
+              inputMode="numeric"
+              placeholder={isCalculatedAge ? "Calculated from your date of birth" : "0"}
+              {...f}
+              value={(f.value as string) || ""}
+              readOnly={isCalculatedAge}
+              className={cn(fieldControlClass, isCalculatedAge && "bg-muted/60 cursor-not-allowed")}
+            />
+          </FormControl>
+        );
+      }
+
+      case "date":
+      case "datetime":
+        return (
+          <Popover>
+            <PopoverTrigger asChild>
+              <FormControl>
+                <button
+                  type="button"
+                  className={cn(
+                    fieldControlClass,
+                    "border-input flex w-full items-center border text-left outline-none",
+                    !f.value && "text-muted-foreground"
+                  )}
+                >
+                  {f.value ? format(new Date(f.value as string), "PPP") : "Pick a date"}
+                  <CalendarIcon className="ml-auto size-4 opacity-60" />
+                </button>
+              </FormControl>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto rounded-2xl p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={f.value ? new Date(f.value as string) : undefined}
+                onSelect={(date) => f.onChange(date?.toISOString() ?? "")}
+                disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
+                captionLayout="dropdown"
+                defaultMonth={f.value ? new Date(f.value as string) : new Date(2005, 0)}
+              />
+            </PopoverContent>
+          </Popover>
+        );
+
+      case "radio":
+        return (
+          <FormControl>
+            <RadioGroupPrimitive.Root
+              value={(f.value as string) || ""}
+              onValueChange={f.onChange}
+              className="flex flex-wrap gap-2"
+            >
+              {field.options?.map((option) => (
+                <RadioGroupPrimitive.Item key={option} value={option} className={chipClass}>
+                  {option}
+                </RadioGroupPrimitive.Item>
+              ))}
+            </RadioGroupPrimitive.Root>
+          </FormControl>
+        );
+
+      case "checkbox":
+      case "multiselect": {
+        const selected = (f.value as string[]) || [];
+        return (
+          <FormControl>
+            <div role="group" className="flex flex-wrap gap-2">
+              {field.options?.map((option) => (
+                <CheckboxPrimitive.Root
+                  key={option}
+                  checked={selected.includes(option)}
+                  onCheckedChange={(checked) =>
+                    f.onChange(checked ? [...selected, option] : selected.filter((v) => v !== option))
+                  }
+                  className={cn(chipClass, "text-left")}
+                >
+                  <CheckboxPrimitive.Indicator forceMount className="data-[state=unchecked]:hidden">
+                    <CheckIcon className="size-3.5" />
+                  </CheckboxPrimitive.Indicator>
+                  {option}
+                </CheckboxPrimitive.Root>
+              ))}
+            </div>
+          </FormControl>
+        );
+      }
+
+      default:
+        return (
+          <FormControl>
+            <Input
+              type={field.type === "email" ? "email" : "text"}
+              placeholder={field.type === "email" ? "name@example.com" : "Type your answer…"}
+              {...f}
+              value={(f.value as string) || ""}
+              className={fieldControlClass}
+            />
+          </FormControl>
+        );
     }
   };
 
   return (
     <Form {...form}>
       <form
+        ref={root}
         onSubmit={form.handleSubmit(onSubmit)}
-        className="flex flex-col items-start gap-5"
+        className="flex flex-col gap-10"
         id="camp-registration-form"
+        noValidate
       >
-        {currentSection.fields.map((field) => {
-          const renderedField = renderField(field);
-          if (!renderedField) return null;
+        {visibleFields.map((field, i) => (
+          <FormField
+            key={field.id}
+            control={form.control}
+            name={field.id}
+            render={({ field: f }) => (
+              <FieldShell
+                index={i + 1}
+                field={field}
+                required={!!field.required || isConditionalField(field.id)}
+                hint={field.id === "age" && hasDob ? "Calculated automatically from your date of birth." : undefined}
+              >
+                {renderControl(field, f)}
+              </FieldShell>
+            )}
+          />
+        ))}
 
-          return (
-            <div key={field.id} className="w-full">
-              {renderedField}
-            </div>
-          );
-        })}
-        <Button type="submit" className="w-full">
-          {currentStep < totalSteps - 1 ? "Next" : "Submit"}
-        </Button>
+        <div data-actions className="border-border mt-2 flex items-center justify-between gap-4 border-t pt-8">
+          {currentStep > 0 ? (
+            <button
+              type="button"
+              onClick={goBack}
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ember/30 group inline-flex items-center gap-2 rounded-full px-2 py-2 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:outline-none"
+            >
+              <ArrowLeftIcon className="size-4 transition-transform duration-300 group-hover:-translate-x-1" />
+              Back
+            </button>
+          ) : (
+            <span />
+          )}
+
+          <Magnetic strength={0.2}>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="group bg-foreground text-background focus-visible:ring-ember/40 relative inline-flex h-14 items-center gap-3 overflow-hidden rounded-full pr-2 pl-7 text-base font-medium focus-visible:ring-4 focus-visible:outline-none disabled:cursor-wait disabled:opacity-70"
+            >
+              <span className="bg-ember absolute inset-0 origin-bottom scale-y-0 transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:scale-y-100" />
+              <span className="relative">
+                {isSubmitting ? "Submitting…" : isLastStep ? "Submit registration" : "Continue"}
+              </span>
+              <span className="bg-background text-foreground relative grid size-10 place-items-center rounded-full">
+                {isSubmitting ? (
+                  <LoaderCircleIcon className="size-4 animate-spin" />
+                ) : (
+                  <ArrowRightIcon className="size-4 transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] group-hover:translate-x-0.5 group-hover:-rotate-45" />
+                )}
+              </span>
+            </button>
+          </Magnetic>
+        </div>
       </form>
     </Form>
   );
