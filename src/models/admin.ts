@@ -104,3 +104,27 @@ export interface ExecUser {
   isVerified: boolean;
   createdAt?: string;
 }
+
+export interface Attendee {
+  formId: string;
+  year: number;
+  details: Record<string, unknown>;
+  submittedAt: string;
+}
+
+export interface AttendeeSummary {
+  total: number;
+  male: number;
+  female: number;
+  notStated: number;
+  minors: { total: number; male: number; female: number };
+  firstTimers: number;
+  medicalConditions: number;
+  allergies: number;
+  needSupport: number;
+  supportRequested: number;
+  licMembers: number;
+  otherChurch: number;
+  joinedWhatsApp: number;
+  availability: { option: string; count: number }[];
+}

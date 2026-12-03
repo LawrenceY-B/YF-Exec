@@ -168,6 +168,18 @@ html.lenis body {
   }
 }
 
+/* Chart colours, validated against the page surfaces with the dataviz palette checker. */
+.viz {
+  --viz-accent: #ed5f18;
+  --viz-1: #257de0;
+  --viz-2: #f47230;
+}
+.dark .viz {
+  --viz-accent: #e76624;
+  --viz-1: #338ced;
+  --viz-2: #e76624;
+}
+
 /* Exec area: tablets and up only. Later rules win, so a phone in landscape is still gated. */
 .staff-gate {
   display: flex;

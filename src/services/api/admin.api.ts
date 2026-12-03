@@ -1,4 +1,6 @@
 import {
+  Attendee,
+  AttendeeSummary,
   BuilderMeta,
   CreateFormStart,
   ExecUser,
@@ -8,7 +10,7 @@ import {
   StructureProblem,
   TemplateSummary,
 } from "@/models/admin";
-import { request } from "./http";
+import { ApiError, getApiUrl, request } from "./http";
 
 const AUTH = "/v1/admin/auth";
 const FORMS = "/v1/admin/forms";
@@ -112,4 +114,25 @@ export async function setSchedule(
     body: json({ ...schedule, version }),
   });
   return res.data!;
+}
+
+export async function getAttendees(token: string, year: number) {
+  const res = await request<{ summary: AttendeeSummary; attendees: Attendee[] }>(`/camp/${year}/attendees`, { token });
+  return res.data!;
+}
+
+export async function downloadAttendees(token: string, year: number) {
+  const res = await fetch(`${getApiUrl()}/camp/${year}/attendees/export`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new ApiError(body.message || `Download failed (${res.status})`, res.status);
+  }
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `camp-${year}-registrations.xlsx`;
+  link.click();
+  URL.revokeObjectURL(url);
 }

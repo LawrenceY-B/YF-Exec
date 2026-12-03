@@ -49,6 +49,11 @@ function StaffShell({ children }: { children: React.ReactNode }) {
           <nav aria-label="Exec" className="hidden items-center gap-1 text-sm sm:flex">
             {[
               { href: "/admin", label: "Forms", active: pathname === "/admin" || pathname.startsWith("/admin/forms") },
+              {
+                href: "/admin/registrations",
+                label: "Registrations",
+                active: pathname.startsWith("/admin/registrations"),
+              },
               { href: "/admin/users", label: "Users", active: pathname.startsWith("/admin/users") },
             ].map((item) => (
               <Link
