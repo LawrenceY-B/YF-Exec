@@ -1,8 +1,10 @@
 "use client";
 
+import { OPEN_GUIDE_EVENT } from "@/components/admin/onboarding-tour";
 import { ThemeToggle } from "@/components/site-header";
 import { isStaff, useAdminSession } from "@/store/admin-session.store";
-import { LogOutIcon } from "lucide-react";
+import { guardedLeave } from "@/store/leave-guard.store";
+import { CircleHelpIcon, LogOutIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -53,13 +55,23 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
               <p className="text-sm font-medium">{user.name}</p>
               <p className="text-eyebrow text-ember">{ROLE_LABEL[user.role]}</p>
             </div>
+            <button
+              type="button"
+              data-tour="guide"
+              onClick={() => window.dispatchEvent(new Event(OPEN_GUIDE_EVENT))}
+              className="border-border hover:bg-foreground hover:text-background focus-visible:ring-ring flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors duration-300 focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <CircleHelpIcon className="size-4" /> Guide
+            </button>
             <ThemeToggle />
             <button
               type="button"
-              onClick={() => {
-                signOut();
-                router.replace("/admin/sign-in");
-              }}
+              onClick={() =>
+                guardedLeave(() => {
+                  signOut();
+                  router.replace("/admin/sign-in");
+                })
+              }
               aria-label="Sign out"
               className="border-border hover:bg-foreground hover:text-background focus-visible:ring-ring grid size-10 place-items-center rounded-full border transition-colors duration-300 focus-visible:ring-2 focus-visible:outline-none"
             >

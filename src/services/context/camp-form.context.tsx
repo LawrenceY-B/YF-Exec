@@ -4,6 +4,7 @@ import { useCampStepperStore } from "@/store/camp-stepper.store";
 import { useCampStore } from "@/store/camp.store";
 import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useState } from "react";
+import { toast } from "sonner";
 
 type CampFormContextType = {
   campFormData: Partial<Details> | null;
@@ -18,7 +19,7 @@ type CampFormContextType = {
 
 const CampFormContext = createContext<CampFormContextType | undefined>(undefined);
 
-export const CampFormProvider = ({ children }: { children: React.ReactNode }) => {
+export const CampFormProvider = ({ children, preview = false }: { children: React.ReactNode; preview?: boolean }) => {
   const [campFormData, setCampFormData] = useState<Partial<Details> | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -40,6 +41,10 @@ export const CampFormProvider = ({ children }: { children: React.ReactNode }) =>
   }, [resetSubmissionData]);
 
   const submitForm = async (finalStepData?: Partial<Details>) => {
+    if (preview) {
+      toast.success("Looks good!", { description: "This is a preview, so nothing was submitted." });
+      return;
+    }
     const merged: Record<string, unknown> = { ...(campFormData ?? {}), ...(finalStepData ?? {}) };
     // The server records submittedAt itself; never send a client timestamp.
     delete merged.timestamp;

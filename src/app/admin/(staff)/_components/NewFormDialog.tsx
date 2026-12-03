@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import { CreateFormStart, FormSummary, TemplateSummary } from "@/models/admin";
 import { createForm } from "@/services/api/admin.api";
 import { ApiError } from "@/services/api/http";
-import { LoaderCircleIcon } from "lucide-react";
+import { CheckIcon, LoaderCircleIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -109,56 +109,80 @@ function NewFormBody({ onOpenChange, token, forms, templates, onCreated }: Props
       <fieldset className="mt-6">
         <legend className="text-eyebrow text-muted-foreground">Start from</legend>
         <div className="mt-2 grid gap-2">
-          {options.map((o) => (
-            <label
-              key={o.kind}
-              className={cn(
-                "border-border has-[:checked]:border-foreground has-[:checked]:bg-foreground/[0.04] flex cursor-pointer gap-3 rounded-2xl border p-4 transition-colors",
-                o.disabled && "pointer-events-none opacity-40"
-              )}
-            >
-              <input
-                type="radio"
-                name="start"
-                className="accent-ember mt-1"
-                checked={kind === o.kind}
-                disabled={o.disabled}
-                onChange={() => setKind(o.kind)}
-              />
-              <span className="flex-1">
-                <span className="block text-sm font-medium">{o.title}</span>
-                <span className="text-muted-foreground block text-xs">{o.body}</span>
-                {kind === o.kind && o.kind === "template" ? (
-                  <select
-                    aria-label="Template"
-                    value={templateId}
-                    onChange={(e) => setTemplateId(e.target.value)}
-                    className="border-input bg-card mt-3 h-10 w-full rounded-xl border px-3 text-sm"
+          {options.map((o) => {
+            const selected = kind === o.kind;
+            const choices =
+              o.kind === "template"
+                ? templates.map((t) => ({
+                    value: t.templateId,
+                    title: t.name,
+                    meta: `${t.fields} questions · ${t.sections} sections`,
+                  }))
+                : o.kind === "copy"
+                  ? forms.map((f) => ({ value: String(f.year), title: String(f.year), meta: f.title }))
+                  : [];
+            const current = o.kind === "template" ? templateId : copyFromYear;
+            const setCurrent = o.kind === "template" ? setTemplateId : setCopyFromYear;
+            return (
+              <div
+                key={o.kind}
+                className={cn(
+                  "border-border rounded-2xl border transition-colors",
+                  selected && "border-foreground bg-foreground/[0.04]",
+                  o.disabled && "pointer-events-none opacity-40"
+                )}
+              >
+                <label className="flex cursor-pointer gap-3 p-4">
+                  <input
+                    type="radio"
+                    name="start"
+                    className="accent-ember mt-1"
+                    checked={selected}
+                    disabled={o.disabled}
+                    onChange={() => setKind(o.kind)}
+                  />
+                  <span>
+                    <span className="block text-sm font-medium">{o.title}</span>
+                    <span className="text-muted-foreground block text-xs">{o.body}</span>
+                  </span>
+                </label>
+                {selected && choices.length ? (
+                  <div
+                    role="radiogroup"
+                    aria-label={o.kind === "template" ? "Template" : "Year to copy"}
+                    className="grid gap-1.5 px-4 pb-4 pl-11"
                   >
-                    {templates.map((t) => (
-                      <option key={t.templateId} value={t.templateId}>
-                        {t.name} ({t.fields} questions)
-                      </option>
-                    ))}
-                  </select>
+                    {choices.map((c) => {
+                      const on = current === c.value;
+                      return (
+                        <button
+                          key={c.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={on}
+                          onClick={() => setCurrent(c.value)}
+                          className={cn(
+                            "flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-colors",
+                            on
+                              ? "border-foreground bg-foreground text-background"
+                              : "border-border bg-card/60 hover:border-foreground/40"
+                          )}
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-medium">{c.title}</span>
+                            <span className={cn("block truncate text-xs", on ? "opacity-70" : "text-muted-foreground")}>
+                              {c.meta}
+                            </span>
+                          </span>
+                          {on ? <CheckIcon className="size-4 shrink-0" /> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
                 ) : null}
-                {kind === o.kind && o.kind === "copy" ? (
-                  <select
-                    aria-label="Year to copy"
-                    value={copyFromYear}
-                    onChange={(e) => setCopyFromYear(e.target.value)}
-                    className="border-input bg-card mt-3 h-10 w-full rounded-xl border px-3 text-sm"
-                  >
-                    {forms.map((f) => (
-                      <option key={f.year} value={f.year}>
-                        {f.year} — {f.title}
-                      </option>
-                    ))}
-                  </select>
-                ) : null}
-              </span>
-            </label>
-          ))}
+              </div>
+            );
+          })}
         </div>
       </fieldset>
 

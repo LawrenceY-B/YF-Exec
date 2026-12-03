@@ -11,6 +11,10 @@ export interface CampForm {
   formTitle: string;
   description: string;
   prospectusUrl?: string;
+  opensAt?: string | null;
+  closesAt?: string | null;
+  eventStartsOn?: string | null;
+  eventEndsOn?: string | null;
   sections: Section[];
 }
 

@@ -15,22 +15,42 @@ const candidateYears = () => {
   return [year + 1, year];
 };
 
+export type ClosedReason = "not_open_yet" | "ended" | "not_published";
+
+export type RegistrationClosed = {
+  reason: ClosedReason;
+  message: string;
+  opensAt?: string;
+  closedAt?: string;
+};
+
+/** Reads why registration isn't open from a 404, if the backend said. */
+export function closedInfo(error: unknown): RegistrationClosed | null {
+  if (!(error instanceof ApiError) || error.status !== 404) return null;
+  const reason = error.body.reason as ClosedReason | undefined;
+  return {
+    reason: reason ?? "not_published",
+    message: error.message,
+    opensAt: error.body.opensAt as string | undefined,
+    closedAt: error.body.closedAt as string | undefined,
+  };
+}
+
+const PRIORITY: Record<ClosedReason, number> = { not_open_yet: 0, ended: 1, not_published: 2 };
+
 export default async function getQuestions(): Promise<IGetQuestionsResponse> {
-  const years = candidateYears();
-  for (const [i, year] of years.entries()) {
+  let best: { error: ApiError; info: RegistrationClosed } | null = null;
+  for (const year of candidateYears()) {
     try {
       return (await request(`/camp/get-questions/${year}/camp-registration`)) as IGetQuestionsResponse;
     } catch (error) {
-      const notPublished = error instanceof ApiError && error.status === 404;
-      if (!notPublished || i === years.length - 1) {
-        if (notPublished) {
-          throw new ApiError("Registration isn't open right now", 404, error.responseCode);
-        }
-        throw error;
-      }
+      const info = closedInfo(error);
+      if (!info) throw error;
+      // Keep the most useful answer: "opens on…" beats "closed on…" beats "not published".
+      if (!best || PRIORITY[info.reason] < PRIORITY[best.info.reason]) best = { error: error as ApiError, info };
     }
   }
-  throw new ApiError("Registration isn't open right now", 404);
+  throw best?.error ?? new ApiError("Registration isn't open right now", 404);
 }
 
 export async function submitCampRegistration(data: ICampRegistration) {

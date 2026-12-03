@@ -1,5 +1,10 @@
 import { CampForm, ICampRegistration } from "@/models/camp-form";
-import getQuestions, { ApiError, submitCampRegistration } from "@/services/api/camp.api";
+import getQuestions, {
+  ApiError,
+  closedInfo,
+  RegistrationClosed,
+  submitCampRegistration,
+} from "@/services/api/camp.api";
 import { toast } from "sonner";
 import { create } from "zustand";
 
@@ -9,6 +14,7 @@ type State = {
   submitting: boolean;
   error: string | null;
   notOpen: boolean;
+  closed: RegistrationClosed | null;
   campYear: number;
   campSubmissionData: ICampRegistration | null;
 };
@@ -31,13 +37,14 @@ export const useCampStore = create<State & Actions>((set) => ({
   submitting: false,
   error: null,
   notOpen: false,
+  closed: null,
   campYear: new Date().getFullYear() + 1,
   campSubmissionData: null,
 
   setCampYear: (year: number) => set({ campYear: year }),
 
   fetchCampQuestions: async () => {
-    set({ loading: true, error: null, notOpen: false });
+    set({ loading: true, error: null, notOpen: false, closed: null });
     try {
       const response = await getQuestions();
       set({ campQuestionData: response.data, loading: false, error: null, campYear: response.data.year });
@@ -45,6 +52,7 @@ export const useCampStore = create<State & Actions>((set) => ({
       set({
         error: errorMessage(err, "Failed to load camp registration"),
         notOpen: err instanceof ApiError && err.status === 404,
+        closed: closedInfo(err),
         loading: false,
       });
     }
@@ -61,7 +69,12 @@ export const useCampStore = create<State & Actions>((set) => ({
       toast.success("Registration submitted!");
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
-        set({ submitting: false, notOpen: true, error: errorMessage(err, "Registration isn't open") });
+        set({
+          submitting: false,
+          notOpen: true,
+          closed: closedInfo(err),
+          error: errorMessage(err, "Registration isn't open"),
+        });
         throw err;
       }
       set({ submitting: false });
@@ -83,6 +96,7 @@ export const useCampStore = create<State & Actions>((set) => ({
       submitting: false,
       error: null,
       notOpen: false,
+      closed: null,
       campYear: new Date().getFullYear() + 1,
       campSubmissionData: null,
     }),

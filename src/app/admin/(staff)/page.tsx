@@ -1,6 +1,9 @@
 "use client";
 
 import { cardClass, dangerButton, primaryButton, secondaryButton } from "@/components/admin/admin-ui";
+import { OnboardingTour } from "@/components/admin/onboarding-tour";
+import { ScheduleDialog } from "@/components/admin/schedule-dialog";
+import { dashboardTour } from "@/components/admin/tours";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -11,23 +14,25 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
+import { formatWhen, scheduleSummary, STATE_LABEL, STATE_STYLE } from "@/lib/schedule";
 import { cn } from "@/lib/utils";
-import { FormStatus, FormSummary, TemplateSummary } from "@/models/admin";
+import { FormSummary, TemplateSummary } from "@/models/admin";
 import { changeFormStatus, deleteForm, LifecycleAction, listForms, listTemplates } from "@/services/api/admin.api";
 import { ApiError, ApiFieldError } from "@/services/api/http";
 import { useAdminSession } from "@/store/admin-session.store";
 import { formatDistanceToNow } from "date-fns";
-import { ArrowUpRightIcon, LoaderCircleIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  CalendarClockIcon,
+  LoaderCircleIcon,
+  PencilIcon,
+  PlusIcon,
+  RotateCcwIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { NewFormDialog } from "./_components/NewFormDialog";
-
-const STATUS_STYLE: Record<FormStatus, string> = {
-  published: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  draft: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  closed: "bg-foreground/10 text-muted-foreground",
-};
 
 type PendingAction = { form: FormSummary; action: LifecycleAction | "delete" };
 
@@ -38,7 +43,10 @@ function describeAction({ form, action }: PendingAction, live?: FormSummary) {
       return {
         title: `Publish the ${y} form?`,
         body: [
-          `It becomes the public registration form and starts accepting registrations.`,
+          form.opensAt && new Date(form.opensAt) > new Date()
+            ? `It becomes the public registration form, and starts accepting registrations on ${formatWhen(form.opensAt)}.`
+            : `It becomes the public registration form and starts accepting registrations straight away.`,
+          form.closesAt ? `Registration closes automatically on ${formatWhen(form.closesAt)}.` : null,
           live && live.year !== y
             ? `The ${live.year} form is live right now. Publishing ${y} closes it; its ${live.submissions} registrations are kept.`
             : null,
@@ -71,11 +79,13 @@ function describeAction({ form, action }: PendingAction, live?: FormSummary) {
 
 export default function FormsDashboard() {
   const token = useAdminSession((s) => s.token)!;
+  const firstName = useAdminSession((s) => s.user?.name.split(" ")[0] ?? "");
   const [forms, setForms] = useState<FormSummary[] | null>(null);
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const [pending, setPending] = useState<PendingAction | null>(null);
+  const [scheduling, setScheduling] = useState<FormSummary | null>(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [actionErrors, setActionErrors] = useState<{ message: string; errors: ApiFieldError[] } | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -153,21 +163,53 @@ export default function FormsDashboard() {
             Forms<span className="text-ember">.</span>
           </h1>
         </div>
-        <button type="button" onClick={() => setNewOpen(true)} disabled={!forms} className={cn(primaryButton, "h-12")}>
+        <button
+          type="button"
+          data-tour="new-form"
+          onClick={() => setNewOpen(true)}
+          disabled={!forms}
+          className={cn(primaryButton, "h-12")}
+        >
           <PlusIcon className="size-4" /> New form
         </button>
       </div>
 
       {live ? (
-        <div data-row className={cn(cardClass, "mt-10 flex flex-wrap items-center justify-between gap-4 p-6 md:p-8")}>
+        <div
+          data-row
+          data-tour="live"
+          className={cn(cardClass, "mt-10 flex flex-wrap items-center justify-between gap-4 p-6 md:p-8")}
+        >
           <div className="flex items-center gap-4">
             <span className="relative flex size-2.5">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-              <span className="relative inline-flex size-2.5 rounded-full bg-emerald-500" />
+              {live.registrationState === "open" ? (
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+              ) : null}
+              <span
+                className={cn(
+                  "relative inline-flex size-2.5 rounded-full",
+                  live.registrationState === "open"
+                    ? "bg-emerald-500"
+                    : live.registrationState === "scheduled"
+                      ? "bg-sky-500"
+                      : "bg-foreground/30"
+                )}
+              />
             </span>
             <div>
-              <p className="text-eyebrow text-muted-foreground">Live now</p>
+              <p className="text-eyebrow text-muted-foreground">
+                {live.registrationState === "open"
+                  ? "Live now"
+                  : live.registrationState === "scheduled"
+                    ? "Published, not open yet"
+                    : "Published, registration ended"}
+              </p>
               <p className="font-display text-2xl md:text-3xl">{live.title}</p>
+              {scheduleSummary(live) ? (
+                <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-sm">
+                  <CalendarClockIcon className="size-3.5" /> {scheduleSummary(live)}
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="flex items-center gap-6">
@@ -207,9 +249,10 @@ export default function FormsDashboard() {
           </div>
         ) : (
           <ul className="border-border divide-border divide-y border-y">
-            {forms.map((form) => (
+            {forms.map((form, i) => (
               <li
                 key={form.year}
+                data-tour={i === 0 ? "form-row" : undefined}
                 data-row
                 className="grid grid-cols-[8.5rem_1fr] items-start gap-x-6 gap-y-3 py-6 lg:grid-cols-[10rem_1fr_auto_auto] lg:items-center"
               >
@@ -219,13 +262,21 @@ export default function FormsDashboard() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={cn("text-eyebrow rounded-full px-2.5 py-1 leading-none", STATUS_STYLE[form.status])}
+                      className={cn(
+                        "text-eyebrow rounded-full px-2.5 py-1 leading-none",
+                        STATE_STYLE[form.registrationState]
+                      )}
                     >
-                      {form.status}
+                      {STATE_LABEL[form.registrationState]}
                     </span>
                     <span className="text-eyebrow text-muted-foreground">v{form.version}</span>
                   </div>
                   <p className="mt-2 font-medium lg:truncate">{form.title}</p>
+                  {scheduleSummary(form) ? (
+                    <p className="text-foreground/80 mt-1 flex items-center gap-1.5 text-xs">
+                      <CalendarClockIcon className="size-3.5" /> {scheduleSummary(form)}
+                    </p>
+                  ) : null}
                   <p className="text-muted-foreground mt-0.5 text-xs">
                     {form.updatedAt
                       ? `Updated ${formatDistanceToNow(new Date(form.updatedAt), { addSuffix: true })}`
@@ -238,6 +289,21 @@ export default function FormsDashboard() {
                   <span className="text-muted-foreground text-xs">registrations</span>
                 </div>
                 <div className="col-start-2 flex flex-wrap gap-2 lg:col-start-auto lg:justify-end">
+                  <Link
+                    href={`/admin/forms/${form.year}`}
+                    data-tour={i === 0 ? "edit" : undefined}
+                    className={cn(secondaryButton, "bg-foreground text-background")}
+                  >
+                    <PencilIcon className="size-3.5" /> Edit
+                  </Link>
+                  <button
+                    type="button"
+                    className={secondaryButton}
+                    onClick={() => setScheduling(form)}
+                    data-tour={i === 0 ? "dates" : undefined}
+                  >
+                    <CalendarClockIcon className="size-3.5" /> Dates
+                  </button>
                   {form.status !== "published" ? (
                     <button
                       type="button"
@@ -281,6 +347,22 @@ export default function FormsDashboard() {
           </ul>
         )}
       </section>
+
+      {forms ? <OnboardingTour tourId="dashboard" steps={dashboardTour(firstName)} /> : null}
+
+      {scheduling && token ? (
+        <ScheduleDialog
+          open
+
+          form={scheduling}
+
+          token={token}
+
+          onOpenChange={(open) => !open && setScheduling(null)}
+
+          onSaved={() => load()}
+        />
+      ) : null}
 
       {forms ? (
         <NewFormDialog

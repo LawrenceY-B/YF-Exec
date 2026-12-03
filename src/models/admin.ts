@@ -1,7 +1,8 @@
-import { CampForm } from "@/models/camp-form";
+import { Field } from "@/models/camp-form";
 
 export type StaffRole = "SUPER_ADMIN" | "ADMIN" | "USER";
 export type FormStatus = "draft" | "published" | "closed";
+export type RegistrationState = "draft" | "scheduled" | "open" | "ended" | "closed";
 
 export interface SessionUser {
   userId: string;
@@ -23,11 +24,61 @@ export interface FormSummary {
   createdAt?: string;
   updatedAt?: string;
   publishedAt?: string | null;
+  opensAt: string | null;
+  closesAt: string | null;
+  eventStartsOn: string | null;
+  eventEndsOn: string | null;
+  registrationState: RegistrationState;
+}
+
+export type FieldType = Field["type"];
+
+export interface BuilderField {
+  id?: string;
+  label: string;
+  type: FieldType;
+  required?: boolean;
+  description?: string;
+  placeholder?: string;
+  options?: string[];
+  link?: string;
+}
+
+export interface BuilderSection {
+  id?: string;
+  title: string;
+  description?: string;
+  fields: BuilderField[];
+}
+
+export interface FormStructure {
+  formTitle: string;
+  description?: string;
+  prospectusUrl?: string;
+  sections: BuilderSection[];
+}
+
+export interface StructureProblem {
+  path: string;
+  message: string;
 }
 
 export interface FormDetail extends FormSummary {
-  schema: Omit<CampForm, "year" | "formId">;
-  warnings: string[];
+  schema: FormStructure;
+  warnings: StructureProblem[];
+}
+
+export interface BuilderMeta {
+  fieldTypes: { type: FieldType; hasOptions: boolean }[];
+  coreFields: Record<string, { id: string; type: FieldType; label: string }[]>;
+  limits: {
+    sections: number;
+    fieldsPerSection: number;
+    options: number;
+    labelLength: number;
+    descriptionLength: number;
+    optionLength: number;
+  };
 }
 
 export interface TemplateSummary {

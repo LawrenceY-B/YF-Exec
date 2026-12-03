@@ -1,4 +1,12 @@
-import { CreateFormStart, FormDetail, FormSummary, TemplateSummary } from "@/models/admin";
+import {
+  BuilderMeta,
+  CreateFormStart,
+  FormDetail,
+  FormStructure,
+  FormSummary,
+  StructureProblem,
+  TemplateSummary,
+} from "@/models/admin";
 import { request } from "./http";
 
 const AUTH = "/v1/admin/auth";
@@ -46,3 +54,45 @@ export const changeFormStatus = (token: string, year: number, action: LifecycleA
 
 export const deleteForm = (token: string, year: number) =>
   request(`${FORMS}/${FORM_ID}/${year}`, { method: "DELETE", token });
+
+export async function getBuilderMeta(token: string): Promise<BuilderMeta> {
+  const res = await request<BuilderMeta>(`${FORMS}/meta`, { token });
+  return res.data!;
+}
+
+export async function saveForm(token: string, year: number, schema: FormStructure, version: number) {
+  const res = await request<FormDetail>(`${FORMS}/${FORM_ID}/${year}`, {
+    method: "PUT",
+    token,
+    body: json({ schema, version }),
+  });
+  return res.data!;
+}
+
+export async function validateForm(token: string, schema: FormStructure) {
+  const res = await request<{ schema: FormStructure; warnings: StructureProblem[] }>(`${FORMS}/validate`, {
+    method: "POST",
+    token,
+    body: json({ formId: FORM_ID, schema }),
+  });
+  return res.data!;
+}
+
+export async function setSchedule(
+  token: string,
+  year: number,
+  schedule: {
+    opensAt: string | null;
+    closesAt: string | null;
+    eventStartsOn?: string | null;
+    eventEndsOn?: string | null;
+  },
+  version: number
+) {
+  const res = await request<FormDetail>(`${FORMS}/${FORM_ID}/${year}/schedule`, {
+    method: "PUT",
+    token,
+    body: json({ ...schedule, version }),
+  });
+  return res.data!;
+}

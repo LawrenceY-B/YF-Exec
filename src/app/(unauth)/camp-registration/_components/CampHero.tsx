@@ -3,6 +3,7 @@
 import { Magnetic } from "@/components/motion/magnetic";
 import { SplitChars } from "@/components/motion/split-chars";
 import { EASE_IN_OUT, EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
+import { formatCampDates, formatDay } from "@/lib/schedule";
 import { useLenis } from "lenis/react";
 import { ArrowDownIcon, ArrowUpRightIcon } from "lucide-react";
 import { useRef } from "react";
@@ -13,9 +14,22 @@ type Props = {
   description: string;
   sectionCount: number;
   prospectusUrl?: string;
+  closesAt?: string | null;
+  eventStartsOn?: string | null;
+  eventEndsOn?: string | null;
 };
 
-export default function CampHero({ year, title, description, sectionCount, prospectusUrl }: Props) {
+export default function CampHero({
+  year,
+  title,
+  description,
+  sectionCount,
+  prospectusUrl,
+  closesAt,
+  eventStartsOn,
+  eventEndsOn,
+}: Props) {
+  const campDates = formatCampDates(eventStartsOn, eventEndsOn);
   const root = useRef<HTMLElement>(null);
   const lenis = useLenis();
 
@@ -55,13 +69,13 @@ export default function CampHero({ year, title, description, sectionCount, prosp
         data-fade
         className="text-eyebrow text-muted-foreground mb-8 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4 md:mb-10"
       >
-        <span>Annual Youth Camp — {year}</span>
+        <span>{campDates ? `Youth Camp · ${campDates}` : `Annual Youth Camp — ${year}`}</span>
         <span className="flex items-center gap-2">
           <span className="relative flex size-2">
             <span className="bg-ember absolute inline-flex size-full animate-ping rounded-full opacity-60" />
             <span className="bg-ember relative inline-flex size-2 rounded-full" />
           </span>
-          Registration open
+          {closesAt ? `Registration open · closes ${formatDay(closesAt)}` : "Registration open"}
         </span>
       </div>
 

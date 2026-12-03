@@ -53,15 +53,21 @@ export function SiteHeader() {
     >
       <div className="flex items-center justify-between">
         <Link
-          href="https://licfamily.org.gh/"
-          target="_blank"
-          rel="noopener noreferrer"
+          href="/"
           className="border-border bg-background/40 flex items-center gap-3 rounded-full border py-1.5 pr-4 pl-1.5 backdrop-blur-md"
         >
-          <Image src="/images/logo.png" alt="Legon Interdenominational Church" width={32} height={32} />
+          <Image src="/images/logo.png" alt="" width={32} height={32} />
           <span className="text-eyebrow">LIC Youth Fellowship</span>
         </Link>
-        <ThemeToggle />
+        <div className="flex items-center gap-2">
+          <Link
+            href="/camp-registration"
+            className="border-border bg-background/40 hover:bg-foreground hover:text-background hidden h-10 items-center rounded-full border px-4 text-sm font-medium backdrop-blur-md transition-colors duration-300 sm:inline-flex"
+          >
+            Register for camp
+          </Link>
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

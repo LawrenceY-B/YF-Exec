@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 function ScreenTooSmall() {
   return (
-    <div role="alert" className="staff-gate min-h-svh flex-col px-5 pt-6 pb-10">
+    <div className="staff-gate min-h-svh flex-col px-5 pt-6 pb-10">
       <span className="flex items-center gap-3">
         <Image src="/images/logo.png" alt="" width={32} height={32} />
         <span className="text-eyebrow">LIC Youth Fellowship</span>
