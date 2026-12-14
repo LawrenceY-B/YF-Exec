@@ -78,7 +78,9 @@ export const useCampStore = create<State & Actions>((set) => ({
         throw err;
       }
       set({ submitting: false });
-      if (err instanceof ApiError && err.errors.length > 0) {
+      if (err instanceof ApiError && err.status === 409) {
+        toast.error(errorMessage(err, "You have already registered"), { duration: Infinity, closeButton: true });
+      } else if (err instanceof ApiError && err.errors.length > 0) {
         toast.error(errorMessage(err, "Some answers need attention"), {
           description: "We've highlighted the answers that need attention.",
         });
