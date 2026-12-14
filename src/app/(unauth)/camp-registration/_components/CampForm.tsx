@@ -133,7 +133,6 @@ export default function CampForm() {
         allFields,
         (campFormData ?? {}) as Values
       ),
-    // Answers from other steps only change between steps, and this component is keyed by step.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [campQuestionData, currentSection, allFields]
   );

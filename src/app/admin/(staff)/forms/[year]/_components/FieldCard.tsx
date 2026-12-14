@@ -31,7 +31,6 @@ type Props = {
   sections: { key: string; title: string }[];
   sectionKey: string;
   fieldTypes: { type: FieldType; hasOptions: boolean }[];
-  /** Earlier saved questions with options, which this one can depend on. */
   controllers: { id: string; label: string; options: string[] }[];
   isCore: boolean;
   isLocked: boolean;

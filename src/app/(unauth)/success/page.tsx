@@ -14,6 +14,7 @@ export default function SuccessPage() {
   const root = useRef<HTMLElement>(null);
   const resetStepper = useCampStepperStore((s) => s.resetStepper);
   const prospectusUrl = useCampStore((s) => s.campQuestionData?.prospectusUrl);
+  const email = useCampStore((s) => s.campSubmissionData?.details.email);
 
   useGSAP(
     () => {
@@ -59,8 +60,17 @@ export default function SuccessPage() {
       <div data-fade className="bg-foreground/80 mt-10 h-px w-full max-w-3xl" />
 
       <p data-fade className="text-muted-foreground mt-8 max-w-xl leading-relaxed">
-        Your registration has been submitted. You’ll receive an SMS confirmation shortly with everything you need to
-        know.
+        Your registration has been submitted. We’ve sent a confirmation email
+        {email ? (
+          <>
+            {" "}
+            to <span className="text-foreground font-medium">{email}</span>
+          </>
+        ) : null}{" "}
+        with everything you need to know.
+      </p>
+      <p data-fade className="text-muted-foreground mt-3 max-w-xl text-sm leading-relaxed">
+        Please check your inbox. If it isn’t there in a few minutes, look in your spam or promotions folder.
       </p>
 
       {prospectusUrl ? (

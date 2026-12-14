@@ -2,7 +2,6 @@ import { Fragment } from "react";
 
 const URL_PATTERN = /(https?:\/\/[^\s]+)/g;
 
-/** Plain text with its web addresses made clickable. Line breaks are kept by the caller's whitespace-pre-line. */
 export function LinkedText({ text }: { text: string }) {
   return (
     <>

@@ -123,7 +123,6 @@ type SectionProps = {
   index: number;
   meta: BuilderMeta;
   sections: { key: string; title: string }[];
-  /** Every question of the form, in order. */
   allFields: EditorField[];
   openKey: string | null;
   setOpenKey: (key: string | null) => void;
@@ -141,7 +140,6 @@ type SectionProps = {
 
 function SectionCard(props: SectionProps) {
   const { section, index, meta, openKey, setOpenKey, coreIds, lockedIds, problemsByKey } = props;
-  // A question can depend on a saved question with options that comes before it.
   const controllersFor = (fieldKey: string) => {
     const before = props.allFields.slice(
       0,

@@ -71,11 +71,6 @@ function buildFieldSchema(field: Field, required: boolean): z.ZodTypeAny {
   }
 }
 
-/**
- * The schema for `config`'s questions. `allFields` (every question of the form, in order) and
- * `otherAnswers` (answers from other steps) let follow-up questions depend on earlier steps.
- * Follow-up questions are only checked, and only required, while they're shown.
- */
 export default function generateZodSchema(
   config: CampForm | null,
   allFields: Field[] = config?.sections.flatMap((s) => s.fields) ?? [],
@@ -102,7 +97,6 @@ export default function generateZodSchema(
           ctx.addIssue({ code: "custom", message: `${field.label} is required`, path: [field.id] });
         }
       });
-      // Run even when other answers are invalid, so every missing answer is flagged in one go.
     },
     { when: (payload) => typeof payload.value === "object" && payload.value !== null }
   );
