@@ -8,11 +8,46 @@ import { CampFormProvider } from "@/services/context/camp-form.context";
 import { useCampStepperStore } from "@/store/camp-stepper.store";
 import { useCampStore } from "@/store/camp.store";
 import { useLenis } from "lenis/react";
-import { RotateCcwIcon } from "lucide-react";
+import { ArrowDownIcon, RotateCcwIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import CampForm from "./CampForm";
 import CampHero from "./CampHero";
+
+function StartButton() {
+  const lenis = useLenis();
+  const [show, setShow] = useState(false);
+
+  useEffect(() => {
+    const form = document.getElementById("register");
+    if (!form) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setShow(!entry.isIntersecting && entry.boundingClientRect.top > 0)
+    );
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, []);
+
+  const start = () => {
+    const form = document.getElementById("register");
+    if (!form) return;
+    if (lenis) lenis.scrollTo(form, { offset: -24, duration: 1.4 });
+    else form.scrollIntoView({ behavior: "smooth" });
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={start}
+      aria-hidden={!show}
+      tabIndex={show ? 0 : -1}
+      className={`bg-foreground text-background focus-visible:ring-ember/40 fixed bottom-5 left-1/2 z-30 inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full px-6 text-sm font-medium shadow-2xl transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] focus-visible:ring-4 focus-visible:outline-none ${show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0"}`}
+    >
+      Start registration
+      <ArrowDownIcon className="size-4" />
+    </button>
+  );
+}
 
 function Loader() {
   return (
@@ -132,6 +167,8 @@ export default function CampRegistrationContent() {
         eventStartsOn={campQuestionData.eventStartsOn}
         eventEndsOn={campQuestionData.eventEndsOn}
       />
+
+      <StartButton />
 
       <Marquee items={["Register now", `Camp ${campQuestionData.year}`, "LIC Youth Fellowship", "Come as you are"]} />
 

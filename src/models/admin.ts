@@ -28,6 +28,7 @@ export interface FormSummary {
   closesAt: string | null;
   eventStartsOn: string | null;
   eventEndsOn: string | null;
+  minAge?: number | null;
   registrationState: RegistrationState;
 }
 

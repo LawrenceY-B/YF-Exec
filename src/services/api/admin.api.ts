@@ -109,6 +109,7 @@ export async function setSchedule(
     closesAt: string | null;
     eventStartsOn?: string | null;
     eventEndsOn?: string | null;
+    minAge?: number | null;
   },
   version: number
 ) {

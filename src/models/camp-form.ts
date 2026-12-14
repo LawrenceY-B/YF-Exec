@@ -15,6 +15,7 @@ export interface CampForm {
   closesAt?: string | null;
   eventStartsOn?: string | null;
   eventEndsOn?: string | null;
+  minAge?: number | null;
   sections: Section[];
 }
 

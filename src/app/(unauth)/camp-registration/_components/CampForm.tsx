@@ -6,12 +6,13 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
-import { isConditional, isRequiredWhenShown, visibleFieldIds } from "@/lib/conditional-fields";
+import { isConditional, isEmptyValue, isRequiredWhenShown, visibleFieldIds } from "@/lib/conditional-fields";
 import { toggleChoice } from "@/lib/exclusive-options";
 import generateZodSchema from "@/lib/form-schema-generator";
+import { latestBirthDate, minAgeHint } from "@/lib/min-age";
 import { EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import { Details, Field } from "@/models/camp-form";
+import { Details, Field, Section } from "@/models/camp-form";
 import { useCampContext } from "@/services/context/camp-form.context";
 import { useCampStepperStore } from "@/store/camp-stepper.store";
 import { useCampStore } from "@/store/camp.store";
@@ -114,10 +115,67 @@ function FieldShell({
   );
 }
 
+const answerText = (field: Field, value: unknown) => {
+  if (Array.isArray(value)) return value.join(", ");
+  if (field.type === "date" && toDate(value)) return format(toDate(value)!, "d MMMM yyyy");
+  return String(value);
+};
+
+function AnswerReview({
+  sections,
+  answers,
+  visible,
+  onEdit,
+}: {
+  sections: Section[];
+  answers: Values;
+  visible: Set<string>;
+  onEdit: (step: number) => void;
+}) {
+  return (
+    <div data-field className="flex flex-col gap-6">
+      <div>
+        <p className="text-base font-medium md:text-lg">Check your answers</p>
+        <p className="text-muted-foreground mt-1 text-sm">
+          If anything is wrong, edit that section. When it all looks right, submit your registration.
+        </p>
+      </div>
+      {sections.map((section, step) => {
+        const rows = section.fields.filter(
+          (f) => f.id !== "timestamp" && visible.has(f.id) && !isEmptyValue(answers[f.id])
+        );
+        if (!rows.length) return null;
+        return (
+          <section key={section.id} className="border-border rounded-2xl border p-4 md:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-medium">{section.title}</h3>
+              <button
+                type="button"
+                onClick={() => onEdit(step)}
+                className="text-ember text-sm font-medium underline-offset-4 hover:underline"
+              >
+                Edit
+              </button>
+            </div>
+            <dl className="mt-3 grid gap-2.5 text-sm">
+              {rows.map((f) => (
+                <div key={f.id} className="grid gap-0.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4">
+                  <dt className="text-muted-foreground">{f.label}</dt>
+                  <dd className="break-words">{answerText(f, answers[f.id])}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function CampForm() {
   const { campQuestionData } = useCampStore();
   const { updateFormData, submitForm, campFormData, isSubmitting, serverErrors } = useCampContext();
-  const { currentStep, totalSteps, nextStep, prevStep } = useCampStepperStore();
+  const { currentStep, totalSteps, nextStep, prevStep, goToStep } = useCampStepperStore();
   const root = useRef<HTMLFormElement>(null);
   const submittedRef = useRef(false);
 
@@ -228,6 +286,14 @@ export default function CampForm() {
 
   const goBack = () => prevStep();
 
+  const minAge = campQuestionData.minAge;
+  const fieldHint = (field: Field) => {
+    if (field.id === "age" && hasDob) return "Calculated automatically from your date of birth.";
+    if (field.id === "dob" && minAge) return minAgeHint(minAge, campQuestionData.eventStartsOn);
+    return undefined;
+  };
+  const latestDob = minAge ? latestBirthDate(minAge, campQuestionData.eventStartsOn) : new Date();
+
   const visibleFields = currentSection.fields.filter((field) => field.id !== "timestamp" && visible.has(field.id));
 
   const renderControl = (field: Field, f: ControllerRenderProps<Values, string>) => {
@@ -301,7 +367,7 @@ export default function CampForm() {
                 mode="single"
                 selected={toDate(f.value)}
                 onSelect={(date) => f.onChange(date ? format(date, "yyyy-MM-dd") : "")}
-                disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
+                disabled={(date) => date > (name === "dob" ? latestDob : new Date()) || date < new Date("1900-01-01")}
                 captionLayout="dropdown"
                 defaultMonth={toDate(f.value) ?? new Date(2005, 0)}
               />
@@ -406,6 +472,15 @@ export default function CampForm() {
         id="camp-registration-form"
         noValidate
       >
+        {isLastStep && visibleFields.length === 0 ? (
+          <AnswerReview
+            sections={campQuestionData.sections.slice(0, currentStep)}
+            answers={{ ...(campFormData as Values | undefined) }}
+            visible={visible}
+            onEdit={goToStep}
+          />
+        ) : null}
+
         {visibleFields.map((field, i) => (
           <FormField
             key={field.id}
@@ -416,7 +491,7 @@ export default function CampForm() {
                 index={i + 1}
                 field={field}
                 required={isConditional(field, allFields) ? isRequiredWhenShown(field, allFields) : !!field.required}
-                hint={field.id === "age" && hasDob ? "Calculated automatically from your date of birth." : undefined}
+                hint={fieldHint(field)}
               >
                 {renderControl(field, f)}
               </FieldShell>

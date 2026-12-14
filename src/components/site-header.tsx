@@ -1,9 +1,11 @@
 "use client";
 
+import { useLenis } from "lenis/react";
 import { MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export function ThemeToggle() {
@@ -47,6 +49,15 @@ function useHideOnScroll() {
 
 export function SiteHeader() {
   const hidden = useHideOnScroll();
+  const pathname = usePathname();
+  const lenis = useLenis();
+  const goToForm = (e: React.MouseEvent) => {
+    const form = document.getElementById("register");
+    if (pathname !== "/camp-registration" || !form) return;
+    e.preventDefault();
+    if (lenis) lenis.scrollTo(form, { offset: -24, duration: 1.4 });
+    else form.scrollIntoView({ behavior: "smooth" });
+  };
   return (
     <header
       className={`fixed inset-x-0 top-0 z-40 px-5 pt-5 transition-transform duration-500 ease-[cubic-bezier(0.19,1,0.22,1)] md:px-10 ${hidden ? "-translate-y-[150%]" : "translate-y-0"}`}
@@ -62,6 +73,7 @@ export function SiteHeader() {
         <div className="flex items-center gap-2">
           <Link
             href="/camp-registration"
+            onClick={goToForm}
             className="border-border bg-background/40 hover:bg-foreground hover:text-background hidden h-10 items-center rounded-full border px-4 text-sm font-medium backdrop-blur-md transition-colors duration-300 sm:inline-flex"
           >
             Register for camp

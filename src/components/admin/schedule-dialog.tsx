@@ -22,7 +22,7 @@ import { toast } from "sonner";
 
 type Props = {
   form: Pick<FormSummary, "year" | "version" | "opensAt" | "closesAt" | "status"> &
-    Partial<Pick<FormSummary, "eventStartsOn" | "eventEndsOn">>;
+    Partial<Pick<FormSummary, "eventStartsOn" | "eventEndsOn" | "minAge">>;
   token: string;
   onSaved: (form: FormDetail) => void;
   onOpenChange: (open: boolean) => void;
@@ -95,6 +95,7 @@ function ScheduleBody({ form, token, onSaved, onOpenChange }: Props) {
   const [closes, setCloses] = useState<string | null>(form.closesAt);
   const [campStart, setCampStart] = useState<string | null>(form.eventStartsOn ?? null);
   const [campEnd, setCampEnd] = useState<string | null>(form.eventEndsOn ?? null);
+  const [minAge, setMinAge] = useState(form.minAge ? String(form.minAge) : "");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
 
@@ -108,6 +109,9 @@ function ScheduleBody({ form, token, onSaved, onOpenChange }: Props) {
     if (opensAt && closesAt && closesAt <= opensAt) next.closesAt = "Registration has to close after it opens";
     if (campStart && !campEnd) next.eventEndsOn = "Pick the last day of camp too";
     if (campStart && campEnd && campEnd < campStart) next.eventEndsOn = "The last day can't be before the first day";
+    const age = minAge.trim() ? Number(minAge) : null;
+    if (age !== null && (!Number.isInteger(age) || age < 1 || age > 99))
+      next.minAge = "Enter a whole number from 1 to 99, or leave it empty";
     const closesChanged = closesAt !== form.closesAt;
     if (closesAt && closesChanged && new Date(closesAt) <= new Date())
       next.closesAt = "This time has passed. To stop registration now, close the form instead.";
@@ -119,10 +123,10 @@ function ScheduleBody({ form, token, onSaved, onOpenChange }: Props) {
       const saved = await setSchedule(
         token,
         form.year,
-        { opensAt, closesAt, eventStartsOn: campStart, eventEndsOn: campEnd },
+        { opensAt, closesAt, eventStartsOn: campStart, eventEndsOn: campEnd, minAge: age },
         form.version
       );
-      toast.success("Registration dates saved");
+      toast.success("Dates saved");
       onSaved(saved);
       onOpenChange(false);
     } catch (err) {
@@ -201,6 +205,36 @@ function ScheduleBody({ form, token, onSaved, onOpenChange }: Props) {
             </p>
           ) : null}
         </div>
+      </fieldset>
+
+      <fieldset className="border-border mt-8 border-t pt-6">
+        <legend className="sr-only">Minimum age</legend>
+        <label htmlFor="minAge" className="text-eyebrow text-muted-foreground">
+          Minimum age
+        </label>
+        <p className="text-muted-foreground mt-1 text-xs">
+          Optional. Campers younger than this on the first day of camp can&apos;t register. Leave empty for no limit.
+        </p>
+        <input
+          id="minAge"
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={99}
+          value={minAge}
+          placeholder="No minimum"
+          onChange={(e) => setMinAge(e.target.value)}
+          aria-invalid={!!errors.minAge}
+          className={cn(
+            "bg-card/70 border-input focus-visible:border-ember focus-visible:ring-ember/20 mt-3 w-32 rounded-xl border px-3.5 py-2.5 text-sm outline-none focus-visible:ring-4",
+            errors.minAge && "border-destructive"
+          )}
+        />
+        {errors.minAge ? (
+          <p role="alert" className="text-destructive mt-2 text-sm">
+            {errors.minAge}
+          </p>
+        ) : null}
       </fieldset>
 
       {errors.form || errors.version ? (

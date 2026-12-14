@@ -1,5 +1,6 @@
 import { isConditional, isEmptyValue, isRequiredWhenShown, visibleFieldIds } from "@/lib/conditional-fields";
 import { exclusiveConflict } from "@/lib/exclusive-options";
+import { minAgeMessage, tooYoung } from "@/lib/min-age";
 import { CampForm, Field } from "@/models/camp-form";
 import { isValidPhoneNumber } from "react-phone-number-input";
 import { z } from "zod";
@@ -90,6 +91,9 @@ export default function generateZodSchema(
 
   return z.object(shape).superRefine(
     (data, ctx) => {
+      if ("dob" in shape && config?.minAge && tooYoung(data.dob, config.minAge, config.eventStartsOn)) {
+        ctx.addIssue({ code: "custom", message: minAgeMessage(config.minAge, config.eventStartsOn), path: ["dob"] });
+      }
       if (!conditional.length) return;
       const visible = visibleFieldIds(allFields, { ...otherAnswers, ...data });
       conditional.forEach((field) => {
