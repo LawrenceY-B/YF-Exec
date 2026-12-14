@@ -1,4 +1,4 @@
-import { Field } from "@/models/camp-form";
+import { Field, ShowIf } from "@/models/camp-form";
 
 export type StaffRole = "SUPER_ADMIN" | "ADMIN" | "USER";
 export type FormStatus = "draft" | "published" | "closed";
@@ -43,6 +43,7 @@ export interface BuilderField {
   options?: string[];
   exclusiveOptions?: string[];
   link?: string;
+  showIf?: ShowIf;
 }
 
 export interface BuilderSection {

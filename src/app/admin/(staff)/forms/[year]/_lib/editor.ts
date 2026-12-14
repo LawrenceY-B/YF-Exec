@@ -128,6 +128,7 @@ export function toPreview(form: EditorForm, year: number, optionTypes: Set<Field
         description: f.description || undefined,
         placeholder: f.placeholder || undefined,
         link: f.link || undefined,
+        showIf: f.showIf,
         options: optionTypes.has(f.type) ? (f.options ?? []).map((o) => o.trim()).filter(Boolean) : undefined,
         exclusiveOptions: exclusiveFor(f),
       })),

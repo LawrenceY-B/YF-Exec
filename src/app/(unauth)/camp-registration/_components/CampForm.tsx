@@ -6,7 +6,7 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
-import { isConditionalField, isFieldActive } from "@/lib/conditional-fields";
+import { isConditional, isRequiredWhenShown, visibleFieldIds } from "@/lib/conditional-fields";
 import { toggleChoice } from "@/lib/exclusive-options";
 import generateZodSchema from "@/lib/form-schema-generator";
 import { EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
@@ -124,12 +124,18 @@ export default function CampForm() {
   const currentSection = campQuestionData?.sections?.[currentStep];
   const isLastStep = currentStep >= totalSteps - 1;
 
+  const allFields = useMemo(() => campQuestionData?.sections.flatMap((s) => s.fields) ?? [], [campQuestionData]);
+
   const schema = useMemo(
     () =>
       generateZodSchema(
-        campQuestionData && currentSection ? { ...campQuestionData, sections: [currentSection] } : campQuestionData
+        campQuestionData && currentSection ? { ...campQuestionData, sections: [currentSection] } : campQuestionData,
+        allFields,
+        (campFormData ?? {}) as Values
       ),
-    [campQuestionData, currentSection]
+    // Answers from other steps only change between steps, and this component is keyed by step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [campQuestionData, currentSection, allFields]
   );
 
   // This component is keyed by step, so defaults are computed once per step.
@@ -149,6 +155,10 @@ export default function CampForm() {
   });
 
   const values = useWatch({ control: form.control }) as Values;
+  const visible = useMemo(
+    () => visibleFieldIds(allFields, { ...(campFormData as Values | undefined), ...values }),
+    [allFields, campFormData, values]
+  );
   const hasDob = useMemo(
     () => campQuestionData?.sections.some((s) => s.fields.some((f) => f.id === "dob")) ?? false,
     [campQuestionData]
@@ -161,14 +171,14 @@ export default function CampForm() {
       if (form.getValues("age") !== age) form.setValue("age", age, { shouldValidate: form.formState.isSubmitted });
     }
     currentSection?.fields.forEach((field) => {
-      if (isConditionalField(field.id) && !isFieldActive(field.id, values)) {
+      if (isConditional(field, allFields) && !visible.has(field.id)) {
         const current = form.getValues(field.id);
         const empty = Array.isArray(current) ? current.length === 0 : !current;
         if (!empty) form.setValue(field.id, Array.isArray(current) ? [] : "");
         if (form.getFieldState(field.id).error) form.clearErrors(field.id);
       }
     });
-  }, [values, currentSection, form]);
+  }, [values, visible, allFields, currentSection, form]);
 
   useEffect(() => {
     const ids = new Set(currentSection?.fields.map((f) => f.id));
@@ -219,9 +229,7 @@ export default function CampForm() {
 
   const goBack = () => prevStep();
 
-  const visibleFields = currentSection.fields.filter(
-    (field) => field.id !== "timestamp" && isFieldActive(field.id, values)
-  );
+  const visibleFields = currentSection.fields.filter((field) => field.id !== "timestamp" && visible.has(field.id));
 
   const renderControl = (field: Field, f: ControllerRenderProps<Values, string>) => {
     const name = field.id;
@@ -408,7 +416,7 @@ export default function CampForm() {
               <FieldShell
                 index={i + 1}
                 field={field}
-                required={!!field.required || isConditionalField(field.id)}
+                required={isConditional(field, allFields) ? isRequiredWhenShown(field, allFields) : !!field.required}
                 hint={field.id === "age" && hasDob ? "Calculated automatically from your date of birth." : undefined}
               >
                 {renderControl(field, f)}

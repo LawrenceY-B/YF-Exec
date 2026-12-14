@@ -46,6 +46,13 @@ export interface Field {
   description?: string;
   placeholder?: string;
   link?: string;
+  /** Shown (and required) only when an earlier question's answer includes one of anyOf. */
+  showIf?: ShowIf;
+}
+
+export interface ShowIf {
+  fieldId: string;
+  anyOf: string[];
 }
 
 export interface ICampRegistration {

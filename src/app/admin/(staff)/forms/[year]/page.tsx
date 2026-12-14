@@ -123,6 +123,8 @@ type SectionProps = {
   index: number;
   meta: BuilderMeta;
   sections: { key: string; title: string }[];
+  /** Every question of the form, in order. */
+  allFields: EditorField[];
   openKey: string | null;
   setOpenKey: (key: string | null) => void;
   coreIds: Set<string>;
@@ -139,6 +141,17 @@ type SectionProps = {
 
 function SectionCard(props: SectionProps) {
   const { section, index, meta, openKey, setOpenKey, coreIds, lockedIds, problemsByKey } = props;
+  // A question can depend on a saved question with options that comes before it.
+  const controllersFor = (fieldKey: string) => {
+    const before = props.allFields.slice(
+      0,
+      props.allFields.findIndex((f) => f.key === fieldKey)
+    );
+    const withOptions = new Set(meta.fieldTypes.filter((t) => t.hasOptions).map((t) => t.type));
+    return before
+      .filter((f) => f.id && withOptions.has(f.type))
+      .map((f) => ({ id: f.id!, label: f.label || f.id!, options: (f.options ?? []).filter((o) => o.trim()) }));
+  };
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: section.key,
   });
@@ -235,6 +248,7 @@ function SectionCard(props: SectionProps) {
                 sections={props.sections}
                 sectionKey={section.key}
                 fieldTypes={meta.fieldTypes}
+                controllers={controllersFor(field.key)}
                 isCore={!!field.id && coreIds.has(field.id)}
                 isLocked={!!field.id && lockedIds.has(field.id)}
                 problems={problemsByKey.get(field.key) ?? []}
@@ -525,6 +539,7 @@ export default function FormEditorPage() {
   };
 
   const sectionList = form.sections.map((s) => ({ key: s.key, title: s.title }));
+  const allFields = form.sections.flatMap((s) => s.fields);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -704,6 +719,7 @@ export default function FormEditorPage() {
                   index={i}
                   meta={meta}
                   sections={sectionList}
+                  allFields={allFields}
                   openKey={openKey}
                   setOpenKey={setOpenKey}
                   coreIds={coreIds}

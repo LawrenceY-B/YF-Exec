@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkedText } from "@/components/linked-text";
 import { EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useCampStepperStore } from "@/store/camp-stepper.store";
@@ -66,7 +67,9 @@ const CampStepper = () => {
       <div data-step-title className="mt-6 max-w-md">
         <h2 className="font-display text-4xl leading-[1.05] md:text-5xl">{current.title}</h2>
         {current.description ? (
-          <p className="text-muted-foreground mt-3 text-sm leading-relaxed md:text-base">{current.description}</p>
+          <p className="text-muted-foreground mt-3 text-sm leading-relaxed whitespace-pre-line md:text-base">
+            <LinkedText text={current.description} />
+          </p>
         ) : null}
       </div>
 

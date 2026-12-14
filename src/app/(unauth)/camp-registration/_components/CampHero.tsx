@@ -1,5 +1,6 @@
 "use client";
 
+import { LinkedText } from "@/components/linked-text";
 import { Magnetic } from "@/components/motion/magnetic";
 import { SplitChars } from "@/components/motion/split-chars";
 import { EASE_IN_OUT, EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
@@ -96,8 +97,11 @@ export default function CampHero({
             {title}
           </p>
           {description ? (
-            <p data-fade className="text-muted-foreground mt-3 max-w-prose text-sm leading-relaxed md:text-base">
-              {description}
+            <p
+              data-fade
+              className="text-muted-foreground mt-3 max-w-prose text-sm leading-relaxed whitespace-pre-line md:text-base"
+            >
+              <LinkedText text={description} />
             </p>
           ) : null}
           {prospectusUrl ? (

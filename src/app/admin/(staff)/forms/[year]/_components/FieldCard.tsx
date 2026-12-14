@@ -31,6 +31,8 @@ type Props = {
   sections: { key: string; title: string }[];
   sectionKey: string;
   fieldTypes: { type: FieldType; hasOptions: boolean }[];
+  /** Earlier saved questions with options, which this one can depend on. */
+  controllers: { id: string; label: string; options: string[] }[];
   isCore: boolean;
   isLocked: boolean;
   problems: string[];
@@ -47,6 +49,7 @@ export function FieldCard({
   sections,
   sectionKey,
   fieldTypes,
+  controllers,
   isCore,
   isLocked,
   problems,
@@ -77,6 +80,13 @@ export function FieldCard({
     onChange({
       exclusiveOptions: exclusive.includes(option) ? exclusive.filter((x) => x !== option) : [...exclusive, option],
     });
+  const showIf = field.showIf;
+  const controller = showIf ? controllers.find((c) => c.id === showIf.fieldId) : undefined;
+  const toggleShowIfOption = (option: string) => {
+    if (!showIf) return;
+    const anyOf = showIf.anyOf.includes(option) ? showIf.anyOf.filter((o) => o !== option) : [...showIf.anyOf, option];
+    onChange({ showIf: { ...showIf, anyOf } });
+  };
   const moveOption = (i: number, dir: -1 | 1) => {
     const next = [...options];
     [next[i], next[i + dir]] = [next[i + dir], next[i]];
@@ -320,6 +330,55 @@ export function FieldCard({
               placeholder="https://… (optional, e.g. a WhatsApp group)"
               onChange={(e) => onChange({ link: e.target.value })}
             />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className={label} htmlFor={`${field.key}-showif`}>
+              Show this question
+            </label>
+            <select
+              id={`${field.key}-showif`}
+              className={cn(input, "appearance-none")}
+              value={showIf?.fieldId ?? ""}
+              onChange={(e) =>
+                onChange({ showIf: e.target.value ? { fieldId: e.target.value, anyOf: [] } : undefined })
+              }
+            >
+              <option value="">Always</option>
+              {showIf && !controller ? (
+                <option value={showIf.fieldId}>Only when &ldquo;{showIf.fieldId}&rdquo; is answered with…</option>
+              ) : null}
+              {controllers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  Only when &ldquo;{c.label}&rdquo; is answered with…
+                </option>
+              ))}
+            </select>
+            {showIf && controller ? (
+              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Answers that show this question">
+                {controller.options.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={showIf.anyOf.includes(option)}
+                    onClick={() => toggleShowIfOption(option)}
+                    className={cn(
+                      "rounded-full border px-3 py-1 text-xs transition-colors",
+                      showIf.anyOf.includes(option)
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
+                    )}
+                  >
+                    {option}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <p className="text-muted-foreground mt-1.5 text-xs">
+              {showIf
+                ? "Hidden until one of the selected answers is picked. If it's required, it's only required when shown."
+                : "Make this a follow-up: it can depend on a saved question with options that comes before it."}
+            </p>
           </div>
 
           <div className="border-border flex flex-wrap items-center justify-between gap-3 border-t pt-4 md:col-span-2">

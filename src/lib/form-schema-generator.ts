@@ -1,4 +1,4 @@
-import { CONDITIONAL_FIELDS, isEmptyValue } from "@/lib/conditional-fields";
+import { isConditional, isEmptyValue, isRequiredWhenShown, visibleFieldIds } from "@/lib/conditional-fields";
 import { exclusiveConflict } from "@/lib/exclusive-options";
 import { CampForm, Field } from "@/models/camp-form";
 import { isValidPhoneNumber } from "react-phone-number-input";
@@ -6,8 +6,7 @@ import { z } from "zod";
 
 const isNumeric = (val: string) => val.trim() !== "" && !isNaN(Number(val));
 
-function buildFieldSchema(field: Field): z.ZodTypeAny {
-  const required = !!field.required;
+function buildFieldSchema(field: Field, required: boolean): z.ZodTypeAny {
   const requiredMsg = `${field.label} is required`;
 
   switch (field.type) {
@@ -72,28 +71,39 @@ function buildFieldSchema(field: Field): z.ZodTypeAny {
   }
 }
 
-export default function generateZodSchema(config: CampForm | null) {
+/**
+ * The schema for `config`'s questions. `allFields` (every question of the form, in order) and
+ * `otherAnswers` (answers from other steps) let follow-up questions depend on earlier steps.
+ * Follow-up questions are only checked, and only required, while they're shown.
+ */
+export default function generateZodSchema(
+  config: CampForm | null,
+  allFields: Field[] = config?.sections.flatMap((s) => s.fields) ?? [],
+  otherAnswers: Record<string, unknown> = {}
+) {
   const shape: Record<string, z.ZodTypeAny> = {};
-  const labels: Record<string, string> = {};
+  const conditional: Field[] = [];
 
   config?.sections.forEach((section) => {
     section.fields.forEach((field) => {
       if (field.id === "timestamp") return;
-      shape[field.id] = buildFieldSchema(field);
-      labels[field.id] = field.label;
+      const followUp = isConditional(field, allFields);
+      if (followUp) conditional.push(field);
+      shape[field.id] = buildFieldSchema(field, followUp ? false : !!field.required);
     });
   });
 
-  return z.object(shape).superRefine((data, ctx) => {
-    Object.entries(CONDITIONAL_FIELDS).forEach(([fieldId, condition]) => {
-      if (!(fieldId in shape)) return;
-      if (condition(data) && isEmptyValue(data[fieldId])) {
-        ctx.addIssue({
-          code: "custom",
-          message: `${labels[fieldId] ?? "This field"} is required`,
-          path: [fieldId],
-        });
-      }
-    });
-  });
+  return z.object(shape).superRefine(
+    (data, ctx) => {
+      if (!conditional.length) return;
+      const visible = visibleFieldIds(allFields, { ...otherAnswers, ...data });
+      conditional.forEach((field) => {
+        if (visible.has(field.id) && isRequiredWhenShown(field, allFields) && isEmptyValue(data[field.id])) {
+          ctx.addIssue({ code: "custom", message: `${field.label} is required`, path: [field.id] });
+        }
+      });
+      // Run even when other answers are invalid, so every missing answer is flagged in one go.
+    },
+    { when: (payload) => typeof payload.value === "object" && payload.value !== null }
+  );
 }

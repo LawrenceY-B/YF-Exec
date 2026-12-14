@@ -3,6 +3,7 @@
 import AnimatedBackground from "@/app/(unauth)/camp-registration/_components/AnimatedBackground";
 import CampForm from "@/app/(unauth)/camp-registration/_components/CampForm";
 import CampStepper from "@/components/camp-stepper";
+import { LinkedText } from "@/components/linked-text";
 import { PREVIEW_MESSAGE, PREVIEW_READY } from "@/lib/form-preview";
 import { CampForm as CampFormData } from "@/models/camp-form";
 import { CampFormProvider } from "@/services/context/camp-form.context";
@@ -65,7 +66,9 @@ export default function FormPreviewPage() {
           <p className="text-eyebrow text-muted-foreground">Annual Youth Camp — {form.year}</p>
           <h1 className="font-display mt-3 text-4xl leading-tight md:text-6xl">{form.formTitle || "Untitled form"}</h1>
           {form.description ? (
-            <p className="text-muted-foreground mt-3 max-w-prose leading-relaxed">{form.description}</p>
+            <p className="text-muted-foreground mt-3 max-w-prose leading-relaxed whitespace-pre-line">
+              <LinkedText text={form.description} />
+            </p>
           ) : null}
           {form.prospectusUrl ? (
             <a
