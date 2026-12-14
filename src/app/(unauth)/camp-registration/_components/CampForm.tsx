@@ -137,7 +137,8 @@ function AnswerReview({
       <div>
         <p className="text-base font-medium md:text-lg">Check your answers</p>
         <p className="text-muted-foreground mt-1 text-sm">
-          If anything is wrong, edit that section. When it all looks right, submit your registration.
+          Open a section to see your answers. If anything is wrong, edit it. When it all looks right, submit your
+          registration.
         </p>
       </div>
       {sections.map((section, step) => {
@@ -146,26 +147,32 @@ function AnswerReview({
         );
         if (!rows.length) return null;
         return (
-          <section key={section.id} className="border-border rounded-2xl border p-4 md:p-5">
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-sm font-medium">{section.title}</h3>
+          <details key={section.id} className="group border-border rounded-2xl border">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-4 md:p-5 [&::-webkit-details-marker]:hidden">
+              <span className="text-sm font-medium">{section.title}</span>
+              <span className="text-muted-foreground flex items-center gap-2 text-xs">
+                {rows.length} {rows.length === 1 ? "answer" : "answers"}
+                <ChevronDownIcon className="size-4 transition-transform duration-300 group-open:rotate-180" />
+              </span>
+            </summary>
+            <div className="border-border border-t px-4 pt-3 pb-4 md:px-5 md:pb-5">
+              <dl className="grid gap-2.5 text-sm">
+                {rows.map((f) => (
+                  <div key={f.id} className="grid gap-0.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4">
+                    <dt className="text-muted-foreground">{f.label}</dt>
+                    <dd className="break-words">{answerText(f, answers[f.id])}</dd>
+                  </div>
+                ))}
+              </dl>
               <button
                 type="button"
                 onClick={() => onEdit(step)}
-                className="text-ember text-sm font-medium underline-offset-4 hover:underline"
+                className="text-ember mt-4 text-sm font-medium underline-offset-4 hover:underline"
               >
-                Edit
+                Edit {section.title.toLowerCase()}
               </button>
             </div>
-            <dl className="mt-3 grid gap-2.5 text-sm">
-              {rows.map((f) => (
-                <div key={f.id} className="grid gap-0.5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-4">
-                  <dt className="text-muted-foreground">{f.label}</dt>
-                  <dd className="break-words">{answerText(f, answers[f.id])}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          </details>
         );
       })}
     </div>
