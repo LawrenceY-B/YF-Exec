@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { isConditional, isEmptyValue, isRequiredWhenShown, visibleFieldIds } from "@/lib/conditional-fields";
 import { toggleChoice } from "@/lib/exclusive-options";
 import generateZodSchema from "@/lib/form-schema-generator";
-import { latestBirthDate, minAgeHint } from "@/lib/min-age";
+import { latestBirthDate, minAgeMessage } from "@/lib/min-age";
 import { EASE_OUT, gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { Details, Field, Section } from "@/models/camp-form";
@@ -296,10 +296,10 @@ export default function CampForm() {
   const minAge = campQuestionData.minAge;
   const fieldHint = (field: Field) => {
     if (field.id === "age" && hasDob) return "Calculated automatically from your date of birth.";
-    if (field.id === "dob" && minAge) return minAgeHint(minAge, campQuestionData.eventStartsOn);
+    if (field.id === "dob" && minAge) return `${minAgeMessage(minAge)}.`;
     return undefined;
   };
-  const latestDob = minAge ? latestBirthDate(minAge, campQuestionData.eventStartsOn) : new Date();
+  const latestDob = minAge ? latestBirthDate(minAge) : new Date();
 
   const visibleFields = currentSection.fields.filter((field) => field.id !== "timestamp" && visible.has(field.id));
 

@@ -1,4 +1,4 @@
-import { format, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 
 export const ageOn = (dob: string, on: Date) => {
   const birth = parseISO(dob);
@@ -9,23 +9,15 @@ export const ageOn = (dob: string, on: Date) => {
   return years;
 };
 
-const ageDay = (eventStartsOn?: string | null) => (eventStartsOn ? parseISO(eventStartsOn) : new Date());
-
-export const tooYoung = (dob: unknown, minAge?: number | null, eventStartsOn?: string | null) => {
+export const tooYoung = (dob: unknown, minAge?: number | null) => {
   if (!minAge || typeof dob !== "string" || !dob) return false;
-  const age = ageOn(dob, ageDay(eventStartsOn));
+  const age = ageOn(dob, new Date());
   return age !== null && age < minAge;
 };
 
-export const latestBirthDate = (minAge: number, eventStartsOn?: string | null) => {
-  const day = ageDay(eventStartsOn);
-  return new Date(day.getFullYear() - minAge, day.getMonth(), day.getDate());
+export const latestBirthDate = (minAge: number) => {
+  const today = new Date();
+  return new Date(today.getFullYear() - minAge, today.getMonth(), today.getDate());
 };
 
-export const minAgeMessage = (minAge: number, eventStartsOn?: string | null) =>
-  `You must be at least ${minAge} years old ${eventStartsOn ? "by the first day of camp" : "to register"}`;
-
-export const minAgeHint = (minAge: number, eventStartsOn?: string | null) =>
-  `Campers must be ${minAge} or older${
-    eventStartsOn ? `, born on or before ${format(latestBirthDate(minAge, eventStartsOn), "d MMMM yyyy")}` : ""
-  }.`;
+export const minAgeMessage = (minAge: number) => `Campers must be ${minAge} years or older`;

@@ -213,7 +213,8 @@ function ScheduleBody({ form, token, onSaved, onOpenChange }: Props) {
           Minimum age
         </label>
         <p className="text-muted-foreground mt-1 text-xs">
-          Optional. Campers younger than this on the first day of camp can&apos;t register. Leave empty for no limit.
+          Optional. People younger than this on the day they fill in the form can&apos;t register. Leave empty for no
+          limit.
         </p>
         <input
           id="minAge"

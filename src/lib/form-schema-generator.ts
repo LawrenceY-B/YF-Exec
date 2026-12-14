@@ -91,8 +91,8 @@ export default function generateZodSchema(
 
   return z.object(shape).superRefine(
     (data, ctx) => {
-      if ("dob" in shape && config?.minAge && tooYoung(data.dob, config.minAge, config.eventStartsOn)) {
-        ctx.addIssue({ code: "custom", message: minAgeMessage(config.minAge, config.eventStartsOn), path: ["dob"] });
+      if ("dob" in shape && config?.minAge && tooYoung(data.dob, config.minAge)) {
+        ctx.addIssue({ code: "custom", message: minAgeMessage(config.minAge), path: ["dob"] });
       }
       if (!conditional.length) return;
       const visible = visibleFieldIds(allFields, { ...otherAnswers, ...data });
