@@ -9,6 +9,13 @@ import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef } from "react";
 
+const payment = {
+  number: "059 183 9204",
+  accountName: "Nana Kwadwo Adu-Tetebo",
+  network: "MTN",
+  amount: "₵200",
+};
+
 export default function SuccessPage() {
   const router = useRouter();
   const root = useRef<HTMLElement>(null);
@@ -72,6 +79,26 @@ export default function SuccessPage() {
       <p data-fade className="text-muted-foreground mt-3 max-w-xl text-sm leading-relaxed">
         Please check your inbox. If it isn’t there in a few minutes, look in your spam or promotions folder.
       </p>
+
+      <div data-fade className="border-border bg-card/60 mt-8 w-full max-w-xl rounded-2xl border p-6">
+        <p className="text-eyebrow text-muted-foreground">Pay your camp fee</p>
+        <p className="mt-2 text-sm leading-relaxed">
+          Send <span className="font-semibold">{payment.amount}</span> by Mobile Money to complete your registration.
+        </p>
+        <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+          {[
+            ["Momo number", payment.number],
+            ["Account name", payment.accountName],
+            ["Network", payment.network],
+            ["Amount", payment.amount],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-eyebrow text-muted-foreground">{label}</dt>
+              <dd className="mt-1 text-lg font-medium tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
 
       {prospectusUrl ? (
         <a
