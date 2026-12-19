@@ -47,7 +47,7 @@ const CampStepper = () => {
     <aside ref={root} aria-label="Registration progress" className="lg:sticky lg:top-28 lg:self-start">
       <p className="text-eyebrow text-muted-foreground">Step</p>
       <div className="mt-2 flex items-end gap-3 leading-none">
-        <span className="inline-block overflow-hidden">
+        <span className="inline-block overflow-hidden pr-[0.08em]">
           <span
             data-roll
             className="inline-block text-[clamp(4.5rem,9vw,8.5rem)] font-semibold tracking-[-0.06em] tabular-nums"

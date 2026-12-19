@@ -11,7 +11,12 @@ export function SplitChars({
   charClassName?: string;
 }) {
   return (
-    <span className={cn("inline-block max-w-full overflow-hidden pb-[0.08em] align-bottom", className)}>
+    <span
+      className={cn(
+        "-mr-[0.12em] inline-block max-w-full overflow-hidden pr-[0.12em] pb-[0.08em] align-bottom",
+        className
+      )}
+    >
       <span className="sr-only">{text}</span>
       <span aria-hidden>
         {text.split(" ").map((word, w, words) => (

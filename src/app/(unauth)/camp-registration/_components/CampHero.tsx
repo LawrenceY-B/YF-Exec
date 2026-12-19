@@ -85,7 +85,7 @@ export default function CampHero({
           <SplitChars text="Youth Camp" />
         </span>
         <span className="font-display text-ember block pr-[0.06em] text-right text-[clamp(4.75rem,17vw,17rem)] italic">
-          <SplitChars text={`’${yy}`} />
+          <SplitChars text={`’${yy}`} className="-mr-[0.2em] pr-[0.2em]" />
         </span>
       </h1>
 
