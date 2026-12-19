@@ -10,8 +10,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 const payment = {
-  number: "059 183 9204",
-  accountName: "Nana Kwadwo Adu-Tetebo",
+  number: "024 866 8011",
+  accountName: "Basil Mawufemor Kwame Baka",
   network: "MTN",
   amount: "₵200",
 };
