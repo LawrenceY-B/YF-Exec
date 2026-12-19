@@ -123,7 +123,8 @@ export async function setSchedule(
 
 export async function getAttendees(token: string, year: number) {
   const res = await request<{ summary: AttendeeSummary; attendees: Attendee[] }>(`/camp/${year}/attendees`, { token });
-  return res.data!;
+  const data = res.data!;
+  return { ...data, attendees: data.attendees.map((a) => ({ ...a, details: a.details ?? {} })) };
 }
 
 async function download(token: string, path: string, filename: string, init: RequestInit = {}) {
