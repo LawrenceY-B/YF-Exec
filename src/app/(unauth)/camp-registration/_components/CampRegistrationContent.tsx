@@ -138,7 +138,7 @@ export default function CampRegistrationContent() {
   useEffect(() => {
     if (previousStep.current === currentStep) return;
     previousStep.current = currentStep;
-    if (lenis) lenis.scrollTo("#register", { offset: -24, duration: 1.1 });
+    if (lenis) lenis.scrollTo("#register", { offset: -24, duration: 0.5 });
     else document.getElementById("register")?.scrollIntoView({ behavior: "smooth" });
   }, [currentStep, lenis]);
 
@@ -180,7 +180,7 @@ export default function CampRegistrationContent() {
         <div className="lg:col-span-5">
           <CampStepper />
         </div>
-        <div className="border-border bg-background/55 rounded-[1.75rem] border p-5 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.35)] backdrop-blur-xl md:p-10 lg:col-span-7">
+        <div className="border-border bg-background/90 rounded-[1.75rem] border p-5 shadow-[0_30px_80px_-40px_rgb(0_0_0/0.35)] md:p-10 lg:col-span-7">
           <CampFormProvider>
             <CampForm key={currentStep} />
           </CampFormProvider>

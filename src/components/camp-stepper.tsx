@@ -33,14 +33,10 @@ const CampStepper = () => {
         gsap.set("[data-progress-y]", { scaleY: progress });
         return;
       }
-      gsap.to("[data-progress-x]", { scaleX: progress, duration: 1.2, ease: EASE_OUT });
-      gsap.to("[data-progress-y]", { scaleY: progress, duration: 1.2, ease: EASE_OUT });
-      gsap.fromTo("[data-roll]", { yPercent: 100 }, { yPercent: 0, duration: 0.9, ease: EASE_OUT });
-      gsap.fromTo(
-        "[data-step-title]",
-        { y: 20, autoAlpha: 0 },
-        { y: 0, autoAlpha: 1, duration: 0.9, ease: EASE_OUT, delay: 0.05 }
-      );
+      gsap.to("[data-progress-x]", { scaleX: progress, duration: 0.5, ease: EASE_OUT });
+      gsap.to("[data-progress-y]", { scaleY: progress, duration: 0.5, ease: EASE_OUT });
+      gsap.fromTo("[data-roll]", { yPercent: 100 }, { yPercent: 0, duration: 0.4, ease: EASE_OUT });
+      gsap.fromTo("[data-step-title]", { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.4, ease: EASE_OUT });
     },
     { scope: root, dependencies: [currentStep, total] }
   );

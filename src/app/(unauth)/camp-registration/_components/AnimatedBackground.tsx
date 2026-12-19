@@ -1,15 +1,20 @@
 "use client";
 
 import { gsap, prefersReducedMotion, useGSAP } from "@/lib/motion";
+import { usePathname } from "next/navigation";
 import { useRef } from "react";
+
+const STILL_PATHS = ["/camp-registration", "/success"];
 
 export default function AnimatedBackground() {
   const root = useRef<HTMLDivElement>(null);
   const spotlight = useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
+  const still = STILL_PATHS.some((p) => pathname.startsWith(p));
 
   useGSAP(
     () => {
-      if (prefersReducedMotion()) return;
+      if (still || prefersReducedMotion()) return;
 
       gsap.utils.toArray<HTMLElement>("[data-glow]").forEach((glow, i) => {
         gsap.to(glow, {
@@ -34,7 +39,7 @@ export default function AnimatedBackground() {
       window.addEventListener("pointermove", move);
       return () => window.removeEventListener("pointermove", move);
     },
-    { scope: root }
+    { scope: root, dependencies: [still], revertOnUpdate: true }
   );
 
   return (
@@ -53,7 +58,7 @@ export default function AnimatedBackground() {
       />
       <div
         ref={spotlight}
-        className="bg-ember/20 absolute top-0 left-0 hidden size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[100px] [@media(pointer:fine)]:block"
+        className={`bg-ember/20 absolute top-0 left-0 hidden size-[36rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-[100px] ${still ? "" : "[@media(pointer:fine)]:block"}`}
       />
       <div className="grain absolute inset-0" />
     </div>

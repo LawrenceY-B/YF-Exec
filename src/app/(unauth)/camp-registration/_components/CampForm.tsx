@@ -135,10 +135,15 @@ function AnswerReview({
   return (
     <div data-field className="flex flex-col gap-6">
       <div>
-        <p className="text-base font-medium md:text-lg">Check your answers</p>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Open a section to see your answers. If anything is wrong, edit it. When it all looks right, submit your
-          registration.
+        <div role="note" className="border-ember/40 bg-ember/10 rounded-2xl border p-4 md:p-5">
+          <p className="text-base font-semibold md:text-lg">You’re not registered yet</p>
+          <p className="mt-1 text-sm leading-relaxed">
+            Your answers haven’t been sent. Check them below, then tap{" "}
+            <span className="font-semibold">Submit registration</span> at the bottom of this page to finish.
+          </p>
+        </div>
+        <p className="text-muted-foreground mt-5 text-sm">
+          Open a section to see your answers. If anything is wrong, edit it.
         </p>
       </div>
       {sections.map((section, step) => {
@@ -261,10 +266,10 @@ export default function CampForm() {
     () => {
       if (prefersReducedMotion()) return;
       gsap.from("[data-field], [data-actions]", {
-        y: 36,
+        y: 12,
         autoAlpha: 0,
-        duration: 1,
-        stagger: 0.06,
+        duration: 0.35,
+        stagger: 0.02,
         ease: EASE_OUT,
         clearProps: "transform,opacity,visibility",
       });
@@ -506,12 +511,21 @@ export default function CampForm() {
           />
         ))}
 
+        {isLastStep ? (
+          <p data-actions role="status" aria-live="polite" className="text-muted-foreground -mb-4 text-sm">
+            {isSubmitting
+              ? "Sending your registration. This can take a moment on a slow connection, so please keep this page open."
+              : "Your registration is only sent when you tap Submit registration."}
+          </p>
+        ) : null}
+
         <div data-actions className="border-border mt-2 flex items-center justify-between gap-4 border-t pt-8">
           {currentStep > 0 ? (
             <button
               type="button"
               onClick={goBack}
-              className="text-muted-foreground hover:text-foreground focus-visible:ring-ember/30 group inline-flex items-center gap-2 rounded-full px-2 py-2 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:outline-none"
+              disabled={isSubmitting}
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ember/30 group inline-flex items-center gap-2 rounded-full px-2 py-2 text-sm font-medium transition-colors focus-visible:ring-4 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
             >
               <ArrowLeftIcon className="size-4 transition-transform duration-300 group-hover:-translate-x-1" />
               Back
